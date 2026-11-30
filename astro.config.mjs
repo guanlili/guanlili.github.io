@@ -23,7 +23,7 @@ function isIndexable(page) {
 
 // https://astro.build
 export default defineConfig({
-  site: "https://guanlili.github.io",
+  site: "https://lilipear.com",
   // User page served at the domain root.
   base: "/",
   // Match the old Jekyll `permalink: pretty` URLs: /a/b/c/ → /a/b/c/index.html

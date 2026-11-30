@@ -3,7 +3,7 @@
   "version": "2.0.0",
   "private": true,
   "description": "李梨的博客 | lili Blog — Astro",
-  "homepage": "https://guanlili.github.io",
+  "homepage": "https://lilipear.com",
   "type": "module",
   "engines": {
     "node": ">=22.12.0"

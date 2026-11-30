@@ -3,7 +3,7 @@
 export const SITE = {
   title: "lili Blog",
   seoTitle: "李梨的博客 | lili Blog ｜技术学习",
-  url: "https://guanlili.github.io",
+  url: "https://lilipear.com",
   description:
     "关于程序与设计、测试与开发 | 李梨，Web & Mobile Lover，Software Engineer，UX Designer | 这里是 @outman李梨 的个人博客，与你一起发现更大的世界。",
   keywords:
@@ -34,6 +34,12 @@ export const SITE = {
   // and manifest theme_color — browsers see the static value pre-JS.
   themeColor: "#f1ede3",
 };
+
+// RSS <guid> values are permanent identifiers that readers dedupe on, so they
+// stay on the host they were first published under (those URLs 301 to SITE.url).
+// They must not follow SITE.url when the domain changes, or subscribers see
+// every post again as new.
+export const RSS_GUID_ORIGIN = "https://guanlili.github.io";
 
 // Sidebar /About 卡片下方 4 个快捷链接(社交三连 + 联系订阅锚点)
 export const SIDEBAR_LINKS: { badge: string; title: string; titleEn?: string; href: string }[] = [

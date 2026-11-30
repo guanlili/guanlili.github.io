@@ -1,7 +1,7 @@
 import rss from "@astrojs/rss";
 import type { APIContext } from "astro";
 import { excerpt, getPosts } from "../lib/posts";
-import { SITE } from "../consts";
+import { RSS_GUID_ORIGIN, SITE } from "../consts";
 
 export async function GET(context: APIContext) {
   const posts = await getPosts();
@@ -18,6 +18,8 @@ export async function GET(context: APIContext) {
         p.entry.data.subtitle ??
         excerpt(p.entry.body ?? "", 180),
       link: p.route.path,
+      // Overrides the guid @astrojs/rss derives from `site` (see RSS_GUID_ORIGIN).
+      customData: `<guid isPermaLink="true">${new URL(p.route.path, RSS_GUID_ORIGIN).href}</guid>`,
       categories: p.entry.data.tags,
     })),
     customData: [
