@@ -30,7 +30,6 @@ export const SITE = {
   epigraph:
     "When you look up at the stars, don't forget to look down at the dust.",
   epigraphZh: "仰望星空，俯首尘埃。",
-  beian: "京ICP备2022033467号-2",
   // Must stay in sync with the runtime values site.js sets (light bg / dark bg)
   // and manifest theme_color — browsers see the static value pre-JS.
   themeColor: "#f1ede3",
