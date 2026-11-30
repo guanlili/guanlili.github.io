@@ -23,6 +23,30 @@ if (!window._scrollCallbacks) {
 function onScroll(fn) { window._scrollCallbacks.push(fn); }
 
 // ===== TOC: scroll highlight · h3 collapse · mobile sheet =====
+// Observes the headings of the current article; disconnected on swap below.
+var tocObserver = null;
+
+// Opens/closes the mobile sheet, looking its elements up per call so it
+// keeps working across client-side navigations (the sheet is re-created).
+function setSheetOpen(open) {
+  var sheet = document.querySelector('.toc-sheet');
+  var fab = document.querySelector('.toc-fab');
+  var backdrop = document.querySelector('.toc-sheet-backdrop');
+  if (!sheet || !fab) return;
+  sheet.classList.toggle('toc-sheet-open', open);
+  sheet.setAttribute('aria-hidden', open ? 'false' : 'true');
+  if (open) sheet.removeAttribute('inert');
+  else sheet.setAttribute('inert', '');
+  fab.setAttribute('aria-expanded', open ? 'true' : 'false');
+  if (backdrop) backdrop.classList.toggle('open', open);
+}
+
+// Escape closes the sheet. Bound once at script level: site-article.js keeps
+// running across client-side navigations and initTOC() runs again after each.
+document.addEventListener('keydown', function (e) {
+  if (e.key === 'Escape' && document.querySelector('.toc-sheet.toc-sheet-open')) setSheetOpen(false);
+});
+
 function initTOC() {
   var desktopNav = document.querySelector('.article-body > .toc');
   var sheet = document.querySelector('.toc-sheet');
@@ -50,7 +74,7 @@ function initTOC() {
       });
     }
 
-    var observer = new IntersectionObserver(function (entries) {
+    tocObserver = new IntersectionObserver(function (entries) {
       entries.forEach(function (entry) {
         if (entry.isIntersecting) {
           setActive(entry.target.id);
@@ -60,7 +84,7 @@ function initTOC() {
       rootMargin: '-80px 0px -66% 0px',
       threshold: 0
     });
-    headings.forEach(function (h) { if (h.id) observer.observe(h); });
+    headings.forEach(function (h) { if (h.id) tocObserver.observe(h); });
   }
 
   // ── H3 collapse for long TOCs (desktop) ─────────────────────
@@ -107,38 +131,19 @@ function initTOC() {
     backdrop.className = 'toc-sheet-backdrop';
     sheet.parentNode.insertBefore(backdrop, sheet);
 
-    function openSheet() {
-      sheet.classList.add('toc-sheet-open');
-      sheet.setAttribute('aria-hidden', 'false');
-      sheet.removeAttribute('inert');
-      fab.setAttribute('aria-expanded', 'true');
-      backdrop.classList.add('open');
-    }
-    function closeSheet() {
-      sheet.classList.remove('toc-sheet-open');
-      sheet.setAttribute('aria-hidden', 'true');
-      sheet.setAttribute('inert', '');
-      fab.setAttribute('aria-expanded', 'false');
-      backdrop.classList.remove('open');
-    }
-
-    fab.setAttribute('aria-expanded', 'false');
-    fab.addEventListener('click', openSheet);
-    backdrop.addEventListener('click', closeSheet);
-    sheet.querySelector('.toc-sheet-close').addEventListener('click', closeSheet);
+    setSheetOpen(false);
+    fab.addEventListener('click', function () { setSheetOpen(true); });
+    backdrop.addEventListener('click', function () { setSheetOpen(false); });
+    sheet.querySelector('.toc-sheet-close').addEventListener('click', function () { setSheetOpen(false); });
 
     sheet.querySelectorAll('a').forEach(function (a) {
-      a.addEventListener('click', function () { closeSheet(); });
-    });
-
-    document.addEventListener('keydown', function (e) {
-      if (e.key === 'Escape' && sheet.classList.contains('toc-sheet-open')) closeSheet();
+      a.addEventListener('click', function () { setSheetOpen(false); });
     });
   }
 }
 
 // ===== Image lightbox (zero-dependency) =====
-// Image lightbox now lives globally in site.js (initLightbox) so it also
+// Image lightbox now lives globally in site.js (openLightbox) so it also
 // covers non-article pages (e.g. the About QR banners).
 
 // ===== Code blocks: copy button + language label =====
@@ -176,26 +181,33 @@ function initCodeBlocks() {
 }
 
 // ===== Reading progress bar =====
+// Elements of the current article, refreshed by initProgressBar(). The scroll
+// callback is re-registered per page via onScroll(), but the resize listener
+// is bound once at script level: site-article.js keeps running across
+// client-side navigations and a per-page listener piled up with each one.
+var readingProgress = null;
+
+function updateProgress() {
+  if (!readingProgress) return;
+  var rect = readingProgress.content.getBoundingClientRect();
+  var scrollable = Math.max(1, rect.height - window.innerHeight);
+  var pct = Math.min(Math.max(-rect.top / scrollable, 0), 1);
+  var percent = Math.round(pct * 100);
+  readingProgress.gutter.style.setProperty('--article-progress', percent + '%');
+  if (readingProgress.label) readingProgress.label.textContent = percent + '%';
+}
+
 function initProgressBar() {
   var gutter = document.querySelector('.article-body .gutter');
-  var bar = gutter ? gutter.querySelector('.progress-fill') : null;
-  var label = gutter ? gutter.querySelector('.progress-label') : null;
   var content = document.querySelector('.article-content');
-  if (!gutter || !bar || !content) return;
+  if (!gutter || !content) return;
 
-  function update() {
-    var rect = content.getBoundingClientRect();
-    var scrollable = Math.max(1, rect.height - window.innerHeight);
-    var pct = Math.min(Math.max(-rect.top / scrollable, 0), 1);
-    var percent = Math.round(pct * 100);
-    gutter.style.setProperty('--article-progress', percent + '%');
-    if (label) label.textContent = percent + '%';
-  }
-
-  update();
-  onScroll(update);
-  window.addEventListener('resize', update);
+  readingProgress = { gutter: gutter, content: content, label: gutter.querySelector('.progress-label') };
+  updateProgress();
+  onScroll(updateProgress);
 }
+
+window.addEventListener('resize', updateProgress);
 
 // ===== Image captions — use Markdown alt text as a quiet caption =====
 function initImageCaptions() {
@@ -345,8 +357,15 @@ function initArticlePage() {
   initMermaid();
 }
 
+// The swap replaced the page: stop observing the old headings and let go of
+// the old progress elements.
 document.addEventListener('astro:after-swap', function () {
   _articleInited = false;
+  if (tocObserver) {
+    tocObserver.disconnect();
+    tocObserver = null;
+  }
+  readingProgress = null;
 });
 
 document.addEventListener('astro:page-load', initArticlePage);

@@ -154,79 +154,92 @@ if (!window._langChangeListenerAdded) {
 }
 
 // ===== Mobile nav (hamburger dropdown) =====
+// initNavToggle() re-binds the button of each new page. The Escape handler
+// is bound to the document once (below) instead: site.js keeps running across
+// client-side navigations and initPage() runs again after every one of them.
+function setNavOpen(open) {
+  var bar = document.querySelector('.topbar');
+  var btn = document.getElementById('nav-toggle-btn');
+  if (!bar || !btn) return;
+  var icon = document.getElementById('nav-toggle-icon');
+  bar.classList.toggle('nav-open', open);
+  btn.setAttribute('aria-expanded', open ? 'true' : 'false');
+  if (icon) icon.innerHTML = '<use href="#icon-' + (open ? 'x' : 'menu') + '"></use>';
+}
+
 function initNavToggle() {
   var btn = document.getElementById('nav-toggle-btn');
   var bar = document.querySelector('.topbar');
-  var icon = document.getElementById('nav-toggle-icon');
   if (!btn || !bar) return;
 
-  function setOpen(open) {
-    bar.classList.toggle('nav-open', open);
-    btn.setAttribute('aria-expanded', open ? 'true' : 'false');
-    if (icon) icon.innerHTML = '<use href="#icon-' + (open ? 'x' : 'menu') + '"></use>';
-  }
   btn.addEventListener('click', function () {
-    setOpen(!bar.classList.contains('nav-open'));
+    setNavOpen(!bar.classList.contains('nav-open'));
   });
-  // Dismiss on link tap or Escape.
+  // Dismiss on link tap.
   bar.querySelectorAll('#primary-nav a').forEach(function (a) {
-    a.addEventListener('click', function () { setOpen(false); });
-  });
-  document.addEventListener('keydown', function (e) {
-    if (e.key === 'Escape' && bar.classList.contains('nav-open')) setOpen(false);
+    a.addEventListener('click', function () { setNavOpen(false); });
   });
 }
+
+// Escape dismisses the open dropdown.
+document.addEventListener('keydown', function (e) {
+  if (e.key === 'Escape') setNavOpen(false);
+});
 
 // ===== Image lightbox (global) =====
 // Click a zoomable image to view it full-screen. Covers the article body,
 // the About long-form, and the About QR banners (微信公众号 / 小红书).
-function initLightbox() {
-  var overlay = null;
+// The overlay state and the document handlers live at script level rather
+// than in a per-page init: site.js keeps running across client-side
+// navigations, and binding them per page stacked one handler set (and one
+// overlay) for every page visited.
+var lightboxOverlay = null;
 
-  function open(src, alt) {
-    if (overlay) return;
-    overlay = document.createElement('div');
-    overlay.className = 'img-lightbox';
-    overlay.setAttribute('role', 'dialog');
-    overlay.setAttribute('aria-label', T('lightboxLabel'));
-    var img = document.createElement('img');
-    img.src = src;
-    img.alt = alt || '';
-    overlay.appendChild(img);
-    document.body.appendChild(overlay);
-    overlay.offsetHeight;
-    overlay.classList.add('open');
-    document.body.classList.add('no-scroll');
-  }
-
-  function close() {
-    if (!overlay) return;
-    overlay.classList.remove('open');
-    var el = overlay;
-    setTimeout(function () { el.remove(); }, 260);
-    overlay = null;
-    document.body.classList.remove('no-scroll');
-  }
-
-  document.addEventListener('click', function (e) {
-    var img = e.target;
-    if (!img || img.tagName !== 'IMG') return;
-    if (img.closest('.img-lightbox')) return;            // ignore the overlay itself
-    if (!img.closest('.article-content, .long-form, .channel-hero')) return;
-    if (img.getAttribute('fetchpriority')) return;        // skip the eager cover
-    if (img.closest('a')) return;                         // skip linked images
-    e.preventDefault();
-    open(img.currentSrc || img.src, img.alt);
-  });
-
-  document.addEventListener('click', function (e) {
-    if (overlay && e.target === overlay) close();
-  });
-
-  document.addEventListener('keydown', function (e) {
-    if (e.key === 'Escape' && overlay) close();
-  });
+function openLightbox(src, alt) {
+  if (lightboxOverlay) return;
+  var overlay = document.createElement('div');
+  overlay.className = 'img-lightbox';
+  overlay.setAttribute('role', 'dialog');
+  overlay.setAttribute('aria-label', T('lightboxLabel'));
+  var img = document.createElement('img');
+  img.src = src;
+  img.alt = alt || '';
+  overlay.appendChild(img);
+  document.body.appendChild(overlay);
+  overlay.offsetHeight;
+  overlay.classList.add('open');
+  document.body.classList.add('no-scroll');
+  lightboxOverlay = overlay;
 }
+
+function closeLightbox() {
+  if (!lightboxOverlay) return;
+  var overlay = lightboxOverlay;
+  lightboxOverlay = null;
+  overlay.classList.remove('open');
+  setTimeout(function () { overlay.remove(); }, 260);
+  document.body.classList.remove('no-scroll');
+}
+
+document.addEventListener('click', function (e) {
+  var img = e.target;
+  if (!img || img.tagName !== 'IMG') return;
+  if (img.closest('.img-lightbox')) return;            // ignore the overlay itself
+  if (!img.closest('.article-content, .long-form, .channel-hero')) return;
+  if (img.getAttribute('fetchpriority')) return;        // skip the eager cover
+  if (img.closest('a')) return;                         // skip linked images
+  e.preventDefault();
+  openLightbox(img.currentSrc || img.src, img.alt);
+});
+
+document.addEventListener('click', function (e) {
+  if (lightboxOverlay && e.target === lightboxOverlay) closeLightbox();
+});
+
+// Escape closes the lightbox.
+document.addEventListener('keydown', function (e) {
+  if (e.key === 'Escape' && lightboxOverlay) closeLightbox();
+});
 
 // ===== Content enhancements (lightweight) =====
 function initResponsiveTables() {
@@ -486,10 +499,15 @@ function initSearchFromUrl() {
   if (query && query.trim()) loadSearch();
 }
 
-// Preload search module on ⌘K hover/focus (lightweight hint)
-document.querySelector('.search-icon')?.addEventListener('mouseenter', function () {
-  if (!searchLoaded) loadSearch();
-}, { once: true });
+// The search button lives in Nav, which is replaced on every client-side
+// navigation while this script keeps running, so its triggers are delegated
+// to the document rather than bound to the button of the first page.
+// Hovering only warms the module: initSearch() opens the overlay, so going
+// through loadSearch() here popped up search on mouse-over.
+document.addEventListener('mouseover', function (e) {
+  var btn = e.target.closest ? e.target.closest('.search-icon') : null;
+  if (btn && !btn.contains(e.relatedTarget)) import('/js/site-search.js').catch(function () {});
+});
 
 // Keyboard shortcuts: wired immediately (lightweight)
 document.addEventListener('keydown', function (e) {
@@ -507,8 +525,9 @@ document.addEventListener('keydown', function (e) {
   }
 });
 
-// Click handler delegates to search module once loaded
-document.querySelector('.search-icon')?.addEventListener('click', function (e) {
+document.addEventListener('click', function (e) {
+  var btn = e.target.closest ? e.target.closest('.search-icon') : null;
+  if (!btn) return;
   e.preventDefault();
   loadSearch();
 });
@@ -525,7 +544,6 @@ function initPage() {
   initThemeToggle();
   initLangToggle();
   initNavToggle();
-  initLightbox();
   initResponsiveTables();
   initResponsiveVideos();
   initLazyImages();
@@ -544,6 +562,8 @@ document.addEventListener('astro:before-swap', function (e) {
 
 document.addEventListener('astro:after-swap', function () {
   applyStoredTheme();
+  // The swap replaces <body>, taking any open lightbox with it.
+  lightboxOverlay = null;
   _pageInited = false;
   window._scrollCallbacks = [];
   window._scrollTicking = false;
