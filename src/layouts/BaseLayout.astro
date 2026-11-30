@@ -273,6 +273,15 @@ const recommendedPosts = (await getPosts()).slice(0, 8).map((p) => ({
     if ('serviceWorker' in navigator) { navigator.serviceWorker.register('/sw.js?v=' + encodeURIComponent(swVersion)); }
   </script>
 
+  {import.meta.env.PROD && (
+    <script
+      is:inline
+      type="module"
+      src="https://static.cloudflareinsights.com/beacon.min.js"
+      data-cf-beacon='{"token":"474e158c349d4677809082fc60e0d702"}'
+    ></script>
+  )}
+
   {GA_TRACK_ID && (
     <>
       <script is:inline async src={`https://www.googletagmanager.com/gtag/js?id=${GA_TRACK_ID}`}></script>
