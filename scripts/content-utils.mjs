@@ -15,6 +15,35 @@ export async function findMarkdownFiles(dir = CONTENT_DIR) {
   return files;
 }
 
+// 与 src/lib/permalink.ts 的路由规则一致：/YYYY/MM/DD/slug/
+function slugify(value) {
+  return value
+    .replace(/[^\p{M}\p{L}\p{Nd}]+/gu, "-")
+    .replace(/^-+|-+$/g, "")
+    .toLowerCase();
+}
+
+// Route → markdown source for every content-backed page. Mirrors the routing in
+// src/lib/permalink.ts (blog), src/pages/portfolio/[slug].astro and
+// src/lib/footprints.ts (footprintSlug): those file stems are already slugs.
+/** @returns {Promise<Map<string, string>>} */
+export async function contentRoutes() {
+  const routes = new Map();
+  const base = (file) => file.split(/[/\\]/).pop();
+  for (const file of await findMarkdownFiles("src/content/blog")) {
+    const match = base(file).match(/^(\d{4})-(\d{1,2})-(\d{1,2})-(.+)\.(md|markdown)$/i);
+    if (match) {
+      routes.set(`/${match[1]}/${match[2].padStart(2, "0")}/${match[3].padStart(2, "0")}/${slugify(match[4])}/`, file);
+    }
+  }
+  for (const dir of ["portfolio", "footprints"]) {
+    for (const file of await findMarkdownFiles(`src/content/${dir}`)) {
+      routes.set(`/${dir}/${base(file).replace(/\.(md|markdown)$/i, "")}/`, file);
+    }
+  }
+  return routes;
+}
+
 export function stripCodeBlocks(text) {
   return text
     .replace(/^```[\s\S]*?^```/gm, "")

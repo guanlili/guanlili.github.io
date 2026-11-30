@@ -1,6 +1,7 @@
 import { existsSync } from "node:fs";
+import { readdir } from "node:fs/promises";
 import { relative } from "node:path";
-import { CONTENT_DIR, extractMarkdownLinks, findMarkdownFiles, readMarkdownFiles } from "./content-utils.mjs";
+import { CONTENT_DIR, contentRoutes, extractMarkdownLinks, findMarkdownFiles, readMarkdownFiles } from "./content-utils.mjs";
 
 const CHECK_REMOTE = process.argv.includes("--remote");
 const TIMEOUT_MS = 8000;
@@ -11,29 +12,24 @@ const warnings = [];
 const remoteUrls = new Map();
 let localRefs = 0;
 
-// 与 src/lib/permalink.ts 的路由规则一致：/YYYY/MM/DD/slug/
-function slugify(value) {
-  return value
-    .replace(/[^\p{M}\p{L}\p{Nd}]+/gu, "-")
-    .replace(/^-+|-+$/g, "")
-    .toLowerCase();
-}
-
-async function contentRoutes() {
+// Static pages and endpoints under src/pages: about.astro → /about/,
+// feed.xml.ts → /feed.xml. Dynamic files ([slug].astro) are covered by
+// contentRoutes(); 404 is never a link target.
+async function pageRoutes() {
   const routes = new Set();
-  const blogFiles = await findMarkdownFiles("src/content/blog");
-  for (const file of blogFiles) {
-    const match = file.split(/[/\\]/).pop().match(/^(\d{4})-(\d{1,2})-(\d{1,2})-(.+)\.(md|markdown)$/i);
-    if (match) routes.add(`/${match[1]}/${match[2].padStart(2, "0")}/${match[3].padStart(2, "0")}/${slugify(match[4])}/`);
-  }
-  const footprintFiles = await findMarkdownFiles("src/content/footprints");
-  for (const file of footprintFiles) {
-    routes.add(`/footprints/${file.split(/[/\\]/).pop().replace(/\.(md|markdown)$/i, "")}/`);
+  for (const entry of await readdir("src/pages", { recursive: true })) {
+    const base = entry.split(/[/\\]/).pop();
+    if (/\[.*\]/.test(base) || base === "404.astro" || !/\.(astro|md|markdown|mjs|js|ts)$/i.test(base)) continue;
+    const route = entry.split(/[/\\]/).join("/").replace(/\.(astro|md|markdown|mjs|js|ts)$/i, "");
+    const path = `/${route.replace(/(^|\/)index$/, "$1")}`;
+    // Pages are served with a trailing slash (trailingSlash: "always"); a route
+    // that keeps an extension is an endpoint file such as feed.xml.
+    routes.add(/\.\w+$/.test(route) ? path : path.endsWith("/") ? path : `${path}/`);
   }
   return routes;
 }
 
-const routes = await contentRoutes();
+const routes = new Set([...(await contentRoutes()).keys(), ...(await pageRoutes())]);
 
 function isRemote(url) {
   return /^https?:\/\//i.test(url);
@@ -109,7 +105,7 @@ for (const { file, text } of readMarkdownFiles(files)) {
     if (!localPath) continue;
     localRefs += 1;
     const normalized = ref.url.split(/[?#]/)[0];
-    if (routes.has(normalized.endsWith("/") ? normalized : `${normalized}/`)) continue;
+    if (routes.has(normalized) || routes.has(`${normalized}/`)) continue;
     if (!existsSync(localPath)) {
       errors.push(`${relative(".", file).replaceAll("\\", "/")}: missing local ${ref.kind}: ${ref.url}`);
     }
