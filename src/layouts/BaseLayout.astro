@@ -126,7 +126,8 @@ const recommendedPosts = (await getPosts()).slice(0, 8).map((p) => ({
   <title>{pageTitle}</title>
 
   <link rel="manifest" href="/pwa/manifest.json" />
-  <link rel="shortcut icon" href="/img/favicon.ico" />
+  <link rel="icon" type="image/png" sizes="32x32" href="/img/favicon-32.png" />
+  <link rel="icon" type="image/png" sizes="16x16" href="/img/favicon-16.png" />
   <link rel="apple-touch-icon" href="/img/apple-touch-icon.png" />
   <link rel="canonical" href={canonical} />
   <link rel="alternate" type="application/rss+xml" title={SITE.seoTitle} href={`${SITE.url}/feed.xml`} />
