@@ -6,7 +6,7 @@ import { render } from "astro:content";
 import { experimental_AstroContainer as AstroContainer } from "astro/container";
 import type { APIContext } from "astro";
 import { excerpt, getPosts, type LoadedPost } from "../lib/posts";
-import { SITE } from "../consts";
+import { RSS_GUID_ORIGIN, SITE } from "../consts";
 
 // Every item carries a whole rendered article, and with all posts the feed came
 // to 1.5MB per fetch. Readers only ever need items newer than their last poll.
@@ -51,6 +51,8 @@ export async function GET(context: APIContext) {
         p.entry.data.subtitle ??
         excerpt(p.entry.body ?? "", 180),
       link: p.route.path,
+      // Overrides the guid @astrojs/rss derives from `site` (see RSS_GUID_ORIGIN).
+      customData: `<guid isPermaLink="true">${new URL(p.route.path, RSS_GUID_ORIGIN).href}</guid>`,
       categories: p.entry.data.tags,
       ...(content ? { content } : {}),
     };
