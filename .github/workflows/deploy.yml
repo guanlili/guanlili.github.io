@@ -35,6 +35,17 @@ jobs:
           cache: npm
       - name: Install dependencies
         run: npm ci
+      - name: Restore image dimension cache
+        # Without this every run probed all ~330 COS images from scratch (40s on
+        # a good day; 6 minutes with 51 failures on a bad one). restore-keys
+        # falls back to the newest entry, so only newly referenced images get
+        # probed; the updated file is saved under the new key at the end.
+        uses: actions/cache@v6
+        with:
+          path: .image-dimensions.json
+          key: image-dims-${{ hashFiles('src/content/**', 'src/lib/image-cache.mjs') }}
+          restore-keys: |
+            image-dims-
       - name: Check and build
         env:
           TZ: Asia/Shanghai
