@@ -210,15 +210,22 @@ export async function preheat(contentDirs) {
       `(${cachedCount} cached, ${Math.max(0, skippedFailed)} skipped failed)...`,
   );
   const agents = openAgents();
-  let results;
   try {
-    results = await probeAll(uncached, agents);
+    await probeAll(uncached, agents);
+    // Timeouts cluster: a slow moment on the way to the image host fails a
+    // handful of requests at once. Give whatever is missing one more pass
+    // before it counts against MAX_MISSING_IMAGES.
+    const firstPass = stillMissing();
+    if (firstPass.length) {
+      for (const url of firstPass) delete failedCache()[url];
+      await probeAll(firstPass, agents);
+    }
   } finally {
     for (const agent of Object.values(agents)) agent.destroy();
   }
   const missing = stillMissing();
   console.log(
-    `[image-cache] Got ${results.length}/${uncached.length} dimensions; ` +
+    `[image-cache] Got ${uncached.length - missing.length}/${uncached.length} dimensions; ` +
       `${missing.length} still without dimensions. Saving cache.`,
   );
   for (const url of missing) console.warn(`[image-cache] no dimensions for ${url}`);
