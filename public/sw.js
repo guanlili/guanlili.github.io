@@ -13,7 +13,7 @@ var PRECACHE = [
   '/',
   '/offline/',
   '/search-catalog.json',
-  '/img/favicon.ico',
+  '/img/favicon-32.png',
   '/img/avatar-ghl-ny.jpg',
 ];
 
