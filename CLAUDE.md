@@ -6,7 +6,7 @@
 
 - `npm run dev` — 本地预览（http://localhost:4321/ ，页面 URL 结尾带斜杠）
 - `npm run build` — 构建 + pagefind 搜索索引
-- `npm run verify` — 内容检查 + 图片尺寸探测 + astro check + build + dist 检查（提 PR 前跑一遍最稳）
+- `npm run verify` — 内容检查 + 站内链接检查 + 图片尺寸探测 + astro check + build + dist 检查（提 PR 前跑一遍最稳）
 
 ## Git 工作流（重要）
 
