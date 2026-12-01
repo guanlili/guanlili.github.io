@@ -21,7 +21,7 @@
     "images:report": "node scripts/report-images.mjs",
     "images:report:write": "node scripts/report-images.mjs --write",
     "images:optimize": "node scripts/optimize-portfolio-images.mjs",
-    "verify": "npm run check:content && npm run check:images && npm run check && npm run build && npm run check:dist",
+    "verify": "npm run check:content && npm run check:links && npm run check:images && npm run check && npm run build && npm run check:dist",
     "profile:build": "node scripts/profile-build.mjs",
     "preview": "astro preview",
     "astro": "astro"
