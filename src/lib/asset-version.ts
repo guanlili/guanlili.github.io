@@ -23,7 +23,8 @@ export const ARTICLE_SCRIPT_VERSION = hashFiles(["public/js/site-article.js"]);
 
 // The SW serves these un-fingerprinted public/ dirs cache-first, so its cache
 // version must change whenever any of them does (keep in sync with CACHE_FIRST
-// in public/sw.js; /_astro/ is fingerprinted and needs no entry here).
+// in public/sw.js). /_astro/ is fingerprinted: it needs no entry here and the
+// SW keeps it in a cache that outlives releases.
 export const SW_VERSION = hashFiles([
   "public/sw.js",
   ...["public/js", "public/pwa", "public/img", "public/data"].flatMap(listFiles),

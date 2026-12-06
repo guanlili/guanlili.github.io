@@ -78,4 +78,23 @@ if (total > 0 && lazy / total < MIN_LAZY_RATIO) {
   process.exit(1);
 }
 
-console.log(`Dist health check passed (${required.length} artifacts, ${lazy}/${total} post body images lazy).`);
+// public/sw.js serves /_astro/ from a cache that outlives releases, on the
+// assumption that every file there is named after its content. A file without
+// a hash would be served stale forever, so fail the build instead.
+const astroDir = "dist/_astro";
+const fingerprinted = /\.[\w-]{8}\.[\w.]+$/;
+const bundles = existsSync(astroDir) ? listFiles(astroDir) : [];
+const unhashed = bundles.filter((file) => !fingerprinted.test(file));
+
+if (unhashed.length) {
+  console.error(
+    `Files under ${astroDir} without a content hash in their name: ${unhashed.join(", ")}. ` +
+      `public/sw.js caches that directory across releases, so they would never be refreshed.`,
+  );
+  process.exit(1);
+}
+
+console.log(
+  `Dist health check passed (${required.length} artifacts, ${lazy}/${total} post body images lazy, ` +
+    `${bundles.length} fingerprinted bundles).`,
+);
