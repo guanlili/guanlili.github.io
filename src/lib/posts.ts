@@ -50,14 +50,6 @@ async function loadPosts(): Promise<LoadedPost[]> {
   return posts;
 }
 
-// Files Jekyll (and therefore this site) does not publish — reported, not built.
-export async function getSkippedPosts(): Promise<string[]> {
-  const all = await getBlogCollection();
-  return all
-    .filter((e) => !VALID.test(rawName(e)) || !isPublished(e))
-    .map((e) => e.filePath ?? e.id);
-}
-
 // Sexagenary (干支) year name, e.g. 2026 → 丙午.
 const GAN = "甲乙丙丁戊己庚辛壬癸";
 const ZHI = "子丑寅卯辰巳午未申酉戌亥";
