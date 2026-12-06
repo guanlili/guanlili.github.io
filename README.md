@@ -144,7 +144,7 @@ URL 会按文件名自动生成，例如：
 
 ## 构建健康检查
 
-`npm run verify` 会依次执行内容检查、站内链接检查、图片尺寸探测、类型检查、站点构建、Pagefind 索引生成和 `dist/` 产物检查。`scripts/check-dist.mjs` 会确认首页、RSS、sitemap、离线页、Pagefind、PWA manifest 和 Service Worker 等关键文件存在且非空，并确认文章正文里的 COS 图片大多带有 `loading="lazy"`，防止 `src/lib/satteri-image-attrs.mjs` 在构建中静默失效。
+`npm run verify` 会依次执行内容检查、站内链接检查、图片尺寸探测、类型检查、站点构建、Pagefind 索引生成和 `dist/` 产物检查。`scripts/check-dist.mjs` 会确认首页、RSS、sitemap、离线页、Pagefind、PWA manifest 和 Service Worker 等关键文件存在且非空，确认文章正文里的 COS 图片大多带有 `loading="lazy"`，防止 `src/lib/satteri-image-attrs.mjs` 在构建中静默失效，并确认 `dist/_astro/` 下的文件名都带内容哈希——Service Worker 把这个目录放在不随发版清空的缓存里（见 `public/sw.js`），没有哈希的文件会一直以旧内容提供。
 
 `npm run check:links` 默认检查本地资源路径，并统计远程 URL。需要真实探测外链状态时运行 `npm run check:links:remote`。
 
