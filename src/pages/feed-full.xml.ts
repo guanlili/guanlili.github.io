@@ -6,6 +6,7 @@ import { render } from "astro:content";
 import { experimental_AstroContainer as AstroContainer } from "astro/container";
 import type { APIContext } from "astro";
 import { excerpt, getPosts, type LoadedPost } from "../lib/posts";
+import { escapeXml } from "../lib/xml";
 import { RSS_GUID_ORIGIN, SITE } from "../consts";
 
 // Every item carries a whole rendered article, and with all posts the feed came
@@ -32,6 +33,7 @@ async function mapLimit<T, R>(items: T[], limit: number, fn: (item: T) => Promis
 export async function GET(context: APIContext) {
   // getPosts() returns newest first.
   const posts = (await getPosts()).slice(0, FULL_FEED_LIMIT);
+  const site = context.site ?? SITE.url;
   const container = await AstroContainer.create();
 
   const items = await mapLimit(posts, 8, async (p: LoadedPost) => {
@@ -45,14 +47,16 @@ export async function GET(context: APIContext) {
     return {
       title: p.entry.data.title,
       pubDate: p.entry.data.date,
-      author: p.entry.data.author ?? SITE.author,
       description:
         p.entry.data.description ??
         p.entry.data.subtitle ??
         excerpt(p.entry.body ?? "", 180),
       link: p.route.path,
       // Overrides the guid @astrojs/rss derives from `site` (see RSS_GUID_ORIGIN).
-      customData: `<guid isPermaLink="true">${new URL(p.route.path, RSS_GUID_ORIGIN).href}</guid>`,
+      customData: [
+        `<guid isPermaLink="true">${new URL(p.route.path, RSS_GUID_ORIGIN).href}</guid>`,
+        `<dc:creator>${escapeXml(p.entry.data.author ?? SITE.author)}</dc:creator>`,
+      ].join(""),
       categories: p.entry.data.tags,
       ...(content ? { content } : {}),
     };
@@ -61,12 +65,16 @@ export async function GET(context: APIContext) {
   return rss({
     title: `${SITE.seoTitle} · 全文 Full-text`,
     description: SITE.description,
-    site: context.site ?? SITE.url,
+    site,
+    // RSS 2.0 has no author name: <author> must be an email address, so the
+    // name goes in <dc:creator>. atom is for the feed's own <link rel="self">.
+    xmlns: { dc: "http://purl.org/dc/elements/1.1/", atom: "http://www.w3.org/2005/Atom" },
     items,
     customData: [
       `<language>zh-cn</language>`,
-      `<managingEditor>${SITE.email} (${SITE.author})</managingEditor>`,
-      `<webMaster>${SITE.email} (${SITE.author})</webMaster>`,
+      `<managingEditor>${escapeXml(`${SITE.email} (${SITE.author})`)}</managingEditor>`,
+      `<webMaster>${escapeXml(`${SITE.email} (${SITE.author})`)}</webMaster>`,
+      `<atom:link rel="self" type="application/rss+xml" href="${new URL("feed-full.xml", site).href}" />`,
     ].join(""),
   });
 }
