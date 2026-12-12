@@ -1,4 +1,7 @@
 import type { APIContext } from "astro";
+import { getCollection } from "astro:content";
+import { SKILLS } from "../data/skills";
+import { TOOLS } from "../data/tools";
 import { getPosts } from "../lib/posts";
 import { footprintSlug, getFootprints, latestVisit } from "../lib/footprints";
 
@@ -37,6 +40,37 @@ export async function GET(_context: APIContext) {
         .join(" "),
     };
   });
+
+  // Keep hits inside the site so readers can see the tool or copy a command
+  // before deciding whether to follow an external link.
+  body.push(...TOOLS.map((tool) => ({
+    title: tool.title,
+    url: `/tools/?tool=${encodeURIComponent(tool.title)}`,
+    tags: ["工具", tool.stage, ...tool.tags.slice(0, 2)],
+    aliases: [tool.role],
+    date: "",
+    search: ["工具", tool.title, tool.stage, tool.role, tool.roleEn,
+      tool.description, tool.descriptionEn, ...tool.tags].filter(Boolean).join(" "),
+  })));
+  body.push(...SKILLS.map((skill) => ({
+    title: `${skill.command} · ${skill.title}`,
+    url: `/skills/?skill=${encodeURIComponent(skill.name)}`,
+    tags: ["技能", skill.category],
+    aliases: skill.triggers,
+    date: "",
+    search: ["技能", "Skill", skill.command, skill.name, skill.title, skill.titleEn,
+      skill.category, skill.description, ...skill.tags, ...skill.triggers].filter(Boolean).join(" "),
+  })));
+  const projects = await getCollection("portfolio");
+  body.push(...projects.map(({ id, data }) => ({
+    title: data.title,
+    url: `/portfolio/${id.replace(/\.(md|markdown)$/i, "")}/`,
+    tags: ["作品", data.type, ...data.tags.slice(0, 2)],
+    aliases: [data.role],
+    date: isoDate(data.date),
+    search: ["作品", data.title, data.summary, data.role, data.type, data.impact,
+      ...data.tags].filter(Boolean).join(" "),
+  })));
 
   // 足迹：城市记录 + 行程 + 地图入口（pagefind 不索引这些页面，靠目录兜底匹配）
   const footprints = await getFootprints();

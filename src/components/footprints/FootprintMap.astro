@@ -5,6 +5,7 @@ interface Place {
   slug: string;
   title: string;
   province: string;
+  provinceEn?: string;
   prefecture: string;
   city: string;
   coordinates: [number, number];
@@ -24,7 +25,8 @@ interface Place {
 }
 
 const { places } = Astro.props as { places: Place[] };
-const visitedProvinces = new Set(places.map((place) => place.province));
+const regionNames = new Map(places.map((place) => [place.province, place.provinceEn ?? place.province]));
+const visitedProvinces = new Set(regionNames.keys());
 // 与 scripts/build-footprint-prefectures.mjs 的 sources 保持同步；
 // 直辖市（北京/天津/上海）无 prefecture 数据，点击时仅做省份缩放。
 const prefectureSources: Record<string, string> = {
@@ -180,7 +182,19 @@ const journeys = [...journeyAggregates.values()]
   });
 ---
 
-<section class="map-stage" data-footprint-map>
+<section class="map-stage" id="travel-map" data-footprint-map>
+  <div class="trip-region">
+    <label>
+      <span class="t-zh" data-pagefind-ignore>定位地区</span><span class="t-en" data-pagefind-ignore>Zoom to region</span>
+      <select data-region-select>
+        <option value="" data-tt="label" data-tt-label="全国|All regions">全国</option>
+        {[...visitedProvinces].sort((a, b) => a.localeCompare(b, "zh-CN")).map((name) => (
+          <option value={name} data-tt="label" data-tt-label={`${name}|${regionNames.get(name)}`}>{name}</option>
+        ))}
+      </select>
+    </label>
+    <a href="#arrivals"><span class="t-zh" data-pagefind-ignore>查看记录</span><span class="t-en" data-pagefind-ignore>See entries</span> ↓</a>
+  </div>
   <div class="map-canvas">
     <div class="map-topline">
       <div class="map-title">
@@ -387,6 +401,8 @@ const journeys = [...journeyAggregates.values()]
       if (root.dataset.ready === "true") return;
       root.dataset.ready = "true";
       const provincePaths = [...root.querySelectorAll<SVGPathElement>(".province.visited")];
+      const scrollBehavior = (): ScrollBehavior => window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "instant" : "smooth";
+      const regionSelect = root.querySelector<HTMLSelectElement>("[data-region-select]");
       const mapCanvas = root.querySelector<HTMLElement>(".map-canvas");
       const mapSvg = root.querySelector<SVGSVGElement>(".china-map");
       const mapTitle = root.querySelector<HTMLElement>("[data-map-title]");
@@ -640,7 +656,7 @@ const journeys = [...journeyAggregates.values()]
                 group.classList.add("active-region");
                 matchingPoints.forEach((point) => point.classList.add("active-city"));
                 matchingCards.forEach((card) => card.classList.add("active-city"));
-                matchingCards[0]?.scrollIntoView({ behavior: "smooth", block: "nearest", inline: "center" });
+                matchingCards[0]?.scrollIntoView({ behavior: scrollBehavior(), block: "nearest", inline: "center" });
                 showRegionCaption();
               };
               regionPath.addEventListener("click", selectRegion);
@@ -670,6 +686,7 @@ const journeys = [...journeyAggregates.values()]
       const selectProvince = (province = "", syncUrl = false) => {
         const selectedPath = provincePaths.find((path) => path.dataset.province === province);
         const activeProvince = selectedPath?.dataset.province ?? "";
+        if (regionSelect) regionSelect.value = activeProvince;
         clearJourneyState();
         clearActiveCity();
         provincePaths.forEach((path) => path.classList.toggle("selected", path === selectedPath));
@@ -711,7 +728,7 @@ const journeys = [...journeyAggregates.values()]
           ? defaultProvinceCaption(activeProvince)
           : mapCaption.dataset.defaultCaption ?? "";
         void loadPrefectures(selectedPath);
-        if (placeList) placeList.scrollTo({ left: 0, behavior: "smooth" });
+        if (placeList) placeList.scrollTo({ left: 0, behavior: scrollBehavior() });
         window.setTimeout(syncPlaceListControls, 220);
         if (syncUrl) replaceUrl("province", activeProvince);
         document.dispatchEvent(new CustomEvent("footprint:province", { detail: { province: activeProvince } }));
@@ -742,6 +759,7 @@ const journeys = [...journeyAggregates.values()]
       const selectJourney = (journeyId = "", syncUrl = false) => {
         const route = journeyRoutes.find((candidate) => candidate.dataset.journey === journeyId);
         const active = route?.dataset.journey ?? "";
+        if (regionSelect) regionSelect.value = "";
         clearActiveCity();
         provincePaths.forEach((path) => path.classList.remove("selected"));
         journeyChips.forEach((chip) => {
@@ -795,7 +813,7 @@ const journeys = [...journeyAggregates.values()]
           ? `${journeyName} · ${cities.join(" → ")}`
           : mapCaption.dataset.defaultCaption ?? "";
         void loadPrefectures(undefined);
-        if (placeList) placeList.scrollTo({ left: 0, behavior: "smooth" });
+        if (placeList) placeList.scrollTo({ left: 0, behavior: scrollBehavior() });
         window.setTimeout(syncPlaceListControls, 220);
         if (syncUrl) replaceUrl("journey", active);
         document.dispatchEvent(new CustomEvent("footprint:journey", { detail: { journey: active, name: journeyName } }));
@@ -824,9 +842,10 @@ const journeys = [...journeyAggregates.values()]
       journeyChips.forEach((chip) => {
         chip.addEventListener("click", () => selectJourney(chip.classList.contains("active") ? "" : (chip.dataset.journeyId ?? ""), true));
       });
+      regionSelect?.addEventListener("change", () => selectProvince(regionSelect.value, true));
       root.querySelector("[data-map-reset]")?.addEventListener("click", () => selectProvince("", true));
-      previousButton?.addEventListener("click", () => placeList?.scrollBy({ left: -placeList.clientWidth * .82, behavior: "smooth" }));
-      nextButton?.addEventListener("click", () => placeList?.scrollBy({ left: placeList.clientWidth * .82, behavior: "smooth" }));
+      previousButton?.addEventListener("click", () => placeList?.scrollBy({ left: -placeList.clientWidth * .82, behavior: scrollBehavior() }));
+      nextButton?.addEventListener("click", () => placeList?.scrollBy({ left: placeList.clientWidth * .82, behavior: scrollBehavior() }));
       placeList?.addEventListener("scroll", syncPlaceListControls, { passive: true });
       window.addEventListener("resize", syncPlaceListControls, { passive: true, signal: lifecycle.signal });
       window.addEventListener("resize", () => {
@@ -850,7 +869,7 @@ const journeys = [...journeyAggregates.values()]
           clearActiveCity();
           point.classList.add("active-city");
           card.classList.add("active-city");
-          card.scrollIntoView({ behavior: "smooth", block: "nearest", inline: "center" });
+          card.scrollIntoView({ behavior: scrollBehavior(), block: "nearest", inline: "center" });
         });
       });
       cards.forEach((card, index) => {

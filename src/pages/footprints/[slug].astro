@@ -251,7 +251,7 @@ const placeLocationEn = [data.provinceEn, data.prefecture, data.cityEn].filter((
 
     <div class="footprint-next-prev">
       {previousStop ? <a href={footprintPath(previousStop)}><span><span class="t-zh" data-pagefind-ignore>← {activeJourney ? "同程上一站" : "较近一站"}</span><span class="t-en" data-pagefind-ignore>← {activeJourney ? "Previous stop" : "Nearer stop"}</span></span><strong><span class="t-zh" data-pagefind-ignore>{previousStop.data.city}</span><span class="t-en" data-pagefind-ignore>{previousStop.data.cityEn ?? previousStop.data.city}</span></strong></a> : <span></span>}
-      <a class="back-map" href={activeJourney ? `/footprints/?journey=${activeJourney.id}` : "/footprints/"}><span class="t-zh" data-pagefind-ignore>回到地图</span><span class="t-en" data-pagefind-ignore>Back to map</span></a>
+      <a class="back-map" href={activeJourney ? `/footprints/?journey=${encodeURIComponent(activeJourney.id)}#travel-map` : `/footprints/?province=${encodeURIComponent(data.province)}#travel-map`}><span class="t-zh" data-pagefind-ignore>回到地图</span><span class="t-en" data-pagefind-ignore>Back to map</span></a>
       {nextStop ? <a class="next" href={footprintPath(nextStop)}><span><span class="t-zh" data-pagefind-ignore>{activeJourney ? "同程下一站" : "更早一站"} →</span><span class="t-en" data-pagefind-ignore>{activeJourney ? "Next stop" : "Earlier stop"} →</span></span><strong><span class="t-zh" data-pagefind-ignore>{nextStop.data.city}</span><span class="t-en" data-pagefind-ignore>{nextStop.data.cityEn ?? nextStop.data.city}</span></strong></a> : <span></span>}
     </div>
   </div>

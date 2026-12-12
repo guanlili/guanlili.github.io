@@ -62,13 +62,13 @@
   --radius-lg: 8px;
   --radius-pill: 999px;
 
-  --text-xs: 10px;
-  --text-sm: 10.5px;
-  --text-meta: 11px;
-  --text-body-sm: 13.5px;
-  --text-body: 14.5px;
+  --text-xs: 11px;
+  --text-sm: 11px;
+  --text-meta: 12px;
+  --text-body-sm: 14px;
+  --text-body: 15px;
   --text-base: 16px;
-  --text-prose: 16.5px;
+  --text-prose: 17px;
   --text-lede: 18px;
   --text-subhead: 20px;
   --text-title-sm: 22px;
@@ -78,7 +78,7 @@
   --tracking-loose: .22em;
 
   --line-body: 1.7;
-  --line-prose: 1.88;
+  --line-prose: 1.8;
   --line-title: 1.18;
 
   --surface-border: 1px solid var(--rule);
@@ -93,9 +93,10 @@
   // Scales with the viewport so the page fills more of large displays
   // (e.g. ~1300px on a 13.6" laptop, capped ~1500px on a 27" monitor) while
   // staying comfortable on smaller screens. Tune the cap/cap-rate here only.
-  --shell-max: clamp(960px, 86vw, 1500px);
+  --shell-max: clamp(1000px, 90vw, 1500px);
+  --page-inset: clamp(24px, 4vw, 64px);
   // Article reading column cap — kept independent so prose stays legible
-  // even as the shell widens (Chinese body ~36 chars/line at this measure).
+  // even as the shell widens (Chinese body ~41 chars/line at this measure).
   --read-col: 700px;
 
   // ---- Semantic tokens (rest of the site) aliased onto the raw palette ----
@@ -153,8 +154,8 @@
   --paper:     #1b1813;
   --ink:       #ece6d6;
   --ink-2:     #c9c1ad;
-  --ink-3:     #8e8775;
-  --ink-4:     #8e8775;
+  --ink-3:     #a39b88;
+  --ink-4:     #a39b88;
   --rule:      #2e2a21;
   --rule-soft: #25221b;
   --accent:    #e07a64;

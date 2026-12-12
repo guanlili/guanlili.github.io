@@ -176,15 +176,15 @@ const articleScriptVersion = ARTICLE_SCRIPT_VERSION;
       )}
 
       {toc.length > 0 && (
-        <button class="toc-fab" aria-label="打开目录" title="目录" data-tt="aria-label,title" data-tt-aria-label="打开目录|Open contents" data-tt-title="目录|Contents">
+        <button type="button" class="toc-fab" aria-haspopup="dialog" aria-controls="article-contents" aria-expanded="false" aria-label="打开目录" title="目录" data-tt="aria-label,title" data-tt-aria-label="打开目录|Open contents" data-tt-title="目录|Contents">
           <svg class="icon" width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><line x1="3" y1="4" x2="17" y2="4"/><line x1="3" y1="8" x2="14" y2="8"/><line x1="3" y1="12" x2="17" y2="12"/><line x1="3" y1="16" x2="14" y2="16"/></svg>
         </button>
       )}
 
       {toc.length > 0 && (
-        <div class="toc-sheet" aria-hidden="true" inert>
+        <dialog class="toc-sheet" id="article-contents" aria-labelledby="contents-title">
           <div class="toc-sheet-head">
-            <span><span class="t-zh" data-pagefind-ignore>目录</span><span class="t-en" data-pagefind-ignore>Contents</span></span>
+            <span id="contents-title"><span class="t-zh" data-pagefind-ignore>目录</span><span class="t-en" data-pagefind-ignore>Contents</span></span>
             <button class="toc-sheet-close" aria-label="关闭目录" data-tt="aria-label" data-tt-aria-label="关闭目录|Close contents">&times;</button>
           </div>
           <ol>
@@ -192,7 +192,7 @@ const articleScriptVersion = ARTICLE_SCRIPT_VERSION;
               <li data-depth={h.depth}><a href={`#${h.slug}`}>{h.text}</a></li>
             ))}
           </ol>
-        </div>
+        </dialog>
       )}
     </div>
 

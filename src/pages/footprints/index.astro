@@ -1,10 +1,18 @@
 ---
 import BaseLayout from "../../layouts/BaseLayout.astro";
+import T from "../../i18n/T.astro";
+import { coverImage } from "../../lib/footprint-media";
 import FootprintMap from "../../components/footprints/FootprintMap.astro";
 import { footprintDateLabel, footprintSlug, getFootprints, latestVisit, yearRange } from "../../lib/footprints";
 import "../../styles/pages/footprints.less";
 
 const footprints = await getFootprints();
+// Link straight to an existing photo journal, falling back to a real cover.
+const postcard = footprints.find(({ data }) => !data.sample && data.photos.length)
+  ?? footprints.find(({ data }) => !data.sample && data.cover);
+const photo = postcard?.data.photos[0];
+const postcardSrc = photo?.src ?? postcard?.data.cover;
+const postcardImage = postcardSrc ? coverImage(postcardSrc) : undefined;
 const provinces = new Set(footprints.map((entry) => entry.data.province));
 const homeBase = footprints.find((entry) => entry.data.status === "home");
 const travelFootprints = footprints.filter((entry) => entry.data.status === "visited");
@@ -27,6 +35,10 @@ const contentKey = (entry: (typeof footprints)[number]) => entry.data.photos.len
   : entry.data.events.length > 1
     ? "journal"
     : "footprint";
+const searchablePlace = ({ data }: (typeof footprints)[number]) =>
+  [data.city, data.cityEn, data.prefecture, data.province, data.provinceEn,
+   ...data.journeys.flatMap((journey) => [journey.name, journey.nameEn])]
+    .filter(Boolean).join(" ").toLowerCase();
 const archivedTrips = travelFootprints.reduce((groups, entry) => {
   const year = latestVisit(entry).getFullYear();
   const group = groups.get(year) ?? [];
@@ -90,7 +102,29 @@ const places = footprints.map((entry) => ({
           <span class="t-zh" data-pagefind-ignore>在地图上，重新经过那些抵达过的地方。这里收下沿途的文字、照片，以及一些后来才明白的事情。</span>
           <span class="t-en" data-pagefind-ignore>Revisit, on a map, the places I once arrived at. Words and photos from the road, and a few things only understood later.</span>
         </p>
+        <nav class="trip-jumps" aria-label="浏览足迹" data-tt="aria-label" data-tt-aria-label="浏览足迹|Explore footprints">
+          <a href="#travel-map"><T zh="看地图" en="Map" /> <span aria-hidden="true">↓</span></a>
+          <a href="#arrivals"><T zh="找地点" en="Find places" /></a>
+          {latestTrip && (
+            <a href={`/footprints/${footprintSlug(latestTrip)}/`}>
+              <T zh={`最近一站 · ${latestTrip.data.city}`} en={`Latest · ${latestTrip.data.cityEn ?? latestTrip.data.city}`} />
+            </a>
+          )}
+        </nav>
       </div>
+      {postcard && postcardImage && (
+        <a class="trip-postcard" href={`/footprints/${footprintSlug(postcard)}/${photo ? "#photo-journal-title" : ""}`}>
+          <img src={postcardImage.src} srcset={postcardImage.srcset}
+            sizes={postcardImage.srcset ? "(max-width: 760px) 100vw, 380px" : undefined}
+            width={postcardImage.width} height={postcardImage.height}
+            alt={photo?.alt ?? postcard.data.coverAlt ?? ""} decoding="async" />
+          <span>
+            <T zh={photo ? postcard.data.city + " · 照片记录" : postcard.data.title}
+               en={photo ? (postcard.data.cityEn ?? postcard.data.city) + " · Photo journal" : (postcard.data.titleEn ?? postcard.data.title)} />
+            <span aria-hidden="true">→</span>
+          </span>
+        </a>
+      )}
     </section>
 
     {footprints.some((entry) => entry.data.sample) && (
@@ -109,12 +143,21 @@ const places = footprints.map((entry) => ({
 
     <FootprintMap places={places} />
 
-    <section class="footprint-index" data-footprint-archive>
+    <section class="footprint-index" id="arrivals" data-footprint-archive>
       <header class="section-head">
         <h2><span class="t-zh" data-pagefind-ignore>抵达记录</span><span class="t-en" data-pagefind-ignore>Arrivals</span></h2>
         <span class="latin">Journey Archive</span>
-        <span class="count"><em data-archive-count>{footprints.length}</em> <span class="t-zh" data-pagefind-ignore>个地点</span><span class="t-en" data-pagefind-ignore>Places</span></span>
+        <span class="count" role="status" aria-atomic="true"><em data-archive-count>{footprints.length}</em> <span class="t-zh" data-pagefind-ignore>个地点</span><span class="t-en" data-pagefind-ignore>Places</span></span>
       </header>
+      <div class="trip-lookup">
+        <label>
+          <svg class="icon" aria-hidden="true"><use href="#icon-search"></use></svg>
+          <input type="search" data-place-search aria-label="搜索地点或行程" placeholder="搜索城市、地区或行程"
+            data-tt="aria-label,placeholder" data-tt-aria-label="搜索地点或行程|Search places or journeys"
+            data-tt-placeholder="搜索城市、地区或行程|City, region or journey" />
+        </label>
+        <a href="#travel-map"><T zh="回到地图" en="Back to map" /> ↑</a>
+      </div>
       <div class="archive-toolbar" aria-label="筛选足迹记录" data-tt="aria-label" data-tt-aria-label="筛选足迹记录|Filter journey records">
         <div class="archive-filter-group">
           <span><span class="t-zh" data-pagefind-ignore>年份</span><span class="t-en" data-pagefind-ignore>Year</span></span>
@@ -138,13 +181,13 @@ const places = footprints.map((entry) => ({
           const entries = archivedTrips.get(year) ?? [];
           return (
             <details class="journey-year" data-archive-group data-year={year} open={groupIndex < 2}>
-              <summary><strong>{year}</strong><span><span class="t-zh" data-pagefind-ignore>{entries.length} 个地点</span><span class="t-en" data-pagefind-ignore>{entries.length} places</span></span><i aria-hidden="true">＋</i></summary>
+              <summary><strong>{year}</strong><span><span data-group-count>{entries.length}</span> <T zh="个地点" en="places" /></span><i aria-hidden="true">＋</i></summary>
               <div class="journey-rows">
                 {entries.map((entry) => (
                   <a
                     class:list={["journey-row", `status-${entry.data.status}`]}
                     href={`/footprints/${footprintSlug(entry)}/`}
-                    data-archive-entry
+                    data-archive-entry data-place-text={searchablePlace(entry)}
                     data-province={entry.data.province}
                     data-journeys={entry.data.journeys.map((journey) => journey.id).join(",")}
                     data-years={entry.data.visited.map((date) => date.getFullYear()).join(",")}
@@ -167,13 +210,13 @@ const places = footprints.map((entry) => ({
 
         {residenceFootprints.length > 0 && (
           <details class="journey-year residence-year" data-archive-group open>
-            <summary><strong><span class="t-zh" data-pagefind-ignore>生活坐标</span><span class="t-en" data-pagefind-ignore>Home Bases</span></strong><span><span class="t-zh" data-pagefind-ignore>{residenceFootprints.length} 个地点</span><span class="t-en" data-pagefind-ignore>{residenceFootprints.length} places</span></span><i aria-hidden="true">＋</i></summary>
+            <summary><strong><span class="t-zh" data-pagefind-ignore>生活坐标</span><span class="t-en" data-pagefind-ignore>Home Bases</span></strong><span><span data-group-count>{residenceFootprints.length}</span> <T zh="个地点" en="places" /></span><i aria-hidden="true">＋</i></summary>
             <div class="journey-rows">
               {residenceFootprints.map((entry) => (
                 <a
                   class:list={["journey-row", `status-${entry.data.status}`]}
                   href={`/footprints/${footprintSlug(entry)}/`}
-                  data-archive-entry
+                  data-archive-entry data-place-text={searchablePlace(entry)}
                   data-province={entry.data.province}
                   data-journeys={entry.data.journeys.map((journey) => journey.id).join(",")}
                   data-years=""
@@ -210,6 +253,7 @@ const places = footprints.map((entry) => ({
       const groups = [...root.querySelectorAll<HTMLDetailsElement>("[data-archive-group]")];
       const yearButtons = [...root.querySelectorAll<HTMLButtonElement>("[data-archive-year]")];
       const contentButtons = [...root.querySelectorAll<HTMLButtonElement>("[data-archive-content]")];
+      const search = root.querySelector<HTMLInputElement>("[data-place-search]");
       const count = root.querySelector<HTMLElement>("[data-archive-count]");
       const provinceLabel = root.querySelector<HTMLElement>("[data-archive-province]");
       const empty = root.querySelector<HTMLElement>("[data-archive-empty]");
@@ -243,12 +287,25 @@ const places = footprints.map((entry) => ({
         groups.forEach((group, index) => { group.open = index === 0; });
       };
 
+      const updateRegionLabel = () => {
+        if (!provinceLabel) return;
+        const t = (window as any).__T || ((k: string) => k);
+        const select = document.querySelector<HTMLSelectElement>("[data-region-select]");
+        const province = Array.from(select?.options ?? []).find((option) => option.value === activeProvince);
+        provinceLabel.textContent = activeProvince
+          ? province?.label || activeProvince
+          : activeJourney ? String(t("journeyChip")).replace("{name}", activeJourneyName) : String(t("allRegions"));
+      };
+      document.addEventListener("lang-change", updateRegionLabel, { signal: lifecycle.signal });
+
       const applyFilters = () => {
-        const hasActiveFilter = Boolean(activeYear || activeContent || activeProvince || activeJourney);
+        const terms = search?.value.trim().toLowerCase().split(/\s+/).filter(Boolean) ?? [];
+        const hasActiveFilter = Boolean(terms.length || activeYear || activeContent || activeProvince || activeJourney);
         let visible = 0;
         rows.forEach((row) => {
           const years = (row.dataset.years ?? "").split(",").filter(Boolean);
-          const show = (!activeYear || years.includes(activeYear))
+          const show = terms.every((term) => row.dataset.placeText?.includes(term))
+            && (!activeYear || years.includes(activeYear))
             && (!activeContent || row.dataset.content === activeContent)
             && (!activeProvince || row.dataset.province === activeProvince)
             && (!activeJourney || (row.dataset.journeys ?? "").split(",").includes(activeJourney));
@@ -256,18 +313,15 @@ const places = footprints.map((entry) => ({
           if (show) visible += 1;
         });
         groups.forEach((group) => {
-          const hasVisible = [...group.querySelectorAll<HTMLElement>("[data-archive-entry]")].some((row) => !row.hidden);
-          group.hidden = !hasVisible;
-          if (hasActiveFilter && hasVisible) group.open = true;
+          const total = group.querySelectorAll("[data-archive-entry]:not([hidden])").length;
+          const label = group.querySelector("[data-group-count]");
+          if (label) label.textContent = String(total);
+          group.hidden = total === 0;
+          if (hasActiveFilter && total) group.open = true;
         });
         if (!hasActiveFilter) restoreMobileOpenState();
         if (count) count.textContent = String(visible);
-        if (provinceLabel) {
-          const t = (window as any).__T || ((k: string) => k);
-          provinceLabel.textContent = activeProvince || (activeJourney
-            ? String(t("journeyChip")).replace("{name}", activeJourneyName)
-            : String(t("allRegions")));
-        }
+        updateRegionLabel();
         if (empty) empty.hidden = visible !== 0;
       };
 
@@ -286,6 +340,7 @@ const places = footprints.map((entry) => ({
       syncButtons(contentButtons, activeContent, "archiveContent");
       syncUrl();
 
+      search?.addEventListener("input", applyFilters);
       yearButtons.forEach((button) => button.addEventListener("click", () => {
         activeYear = button.dataset.archiveYear ?? "";
         syncButtons(yearButtons, activeYear, "archiveYear");
@@ -312,6 +367,7 @@ const places = footprints.map((entry) => ({
         applyFilters();
       }, { signal: lifecycle.signal });
       const resetFilters = () => {
+        if (search) search.value = "";
         activeYear = "";
         activeContent = "";
         syncButtons(yearButtons, activeYear, "archiveYear");
@@ -321,7 +377,10 @@ const places = footprints.map((entry) => ({
         applyFilters();
       };
       root.querySelector("[data-archive-reset]")?.addEventListener("click", resetFilters);
-      root.querySelector("[data-archive-empty-reset]")?.addEventListener("click", resetFilters);
+      root.querySelector("[data-archive-empty-reset]")?.addEventListener("click", () => {
+        resetFilters();
+        search?.focus();
+      });
       applyFilters();
     });
   }

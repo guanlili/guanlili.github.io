@@ -34,7 +34,8 @@ export const CLIENT_STRINGS: { zh: Record<string, string>; en: Record<string, st
     mapPrefectureFail: "{province}的省内边界暂时无法加载。",
     mapProvinceCaption: "{province}的行政区与城市坐标已展开，选择一个地点继续查看。",
     // site-search.js — overlay states
-    searchHint: "输入关键词搜索文章",
+    searchHint: "输入关键词搜索全站",
+    catalogOnly: "全文索引暂不可用，以下为目录匹配结果。",
     recommended: "推荐阅读",
     searching: "搜索中...",
     searchUnavailable: "搜索暂时不可用",
@@ -51,6 +52,7 @@ export const CLIENT_STRINGS: { zh: Record<string, string>; en: Record<string, st
     quickWords: "Dify,RAG,PDF解析,本地部署,代码生成,ComfyUI",
     // site-article.js — TOC / code copy / anchors
     expandSubheads: "展开子标题",
+    collapseSubheads: "收起子标题",
     copyCode: "复制代码",
     copy: "复制",
     copied: "已复制",
@@ -87,7 +89,8 @@ export const CLIENT_STRINGS: { zh: Record<string, string>; en: Record<string, st
     mapPrefectureFail: "Prefecture borders for {province} failed to load.",
     mapProvinceCaption: "Districts and city markers for {province} are expanded — pick a place to continue.",
     // site-search.js — overlay states
-    searchHint: "Type a keyword to search articles",
+    searchHint: "Search the site",
+    catalogOnly: "Full-text search is unavailable. Showing catalog matches.",
     recommended: "Recommended",
     searching: "Searching...",
     searchUnavailable: "Search is temporarily unavailable",
@@ -104,6 +107,7 @@ export const CLIENT_STRINGS: { zh: Record<string, string>; en: Record<string, st
     quickWords: "Dify,RAG,Cursor,Claude,Agent,ComfyUI",
     // site-article.js — TOC / code copy / anchors
     expandSubheads: "Expand subheadings",
+    collapseSubheads: "Collapse subheadings",
     copyCode: "Copy code",
     copy: "Copy",
     copied: "Copied",

@@ -1,331 +1,228 @@
 ---
 import BaseLayout from "../layouts/BaseLayout.astro";
+import T from "../i18n/T.astro";
 import "../styles/pages/skills.less";
 import { SKILL_CATEGORIES, SKILLS } from "../data/skills";
 
-const pinnedSkills = SKILLS.filter((s) => s.pinned);
 const categories = SKILL_CATEGORIES.map((cat) => ({
   ...cat,
-  skills: SKILLS.filter((s) => s.category === cat.name),
+  skills: SKILLS.filter((skill) => skill.category === cat.name),
 }));
-const totalTags = new Set(SKILLS.flatMap((s) => s.tags)).size;
-const pad2 = (n: number) => String(n).padStart(2, "0");
-const keyOf = (s: string) => s.toLowerCase().replace(/[^a-z0-9一-龥]+/g, "-").replace(/^-|-$/g, "");
-const catId = (cat: string) => `cat-${keyOf(cat)}`;
-const catEnOf = (cat: string) => SKILL_CATEGORIES.find((c) => c.name === cat)?.english ?? cat;
+const filters = [
+  { value: "all", zh: "全部", en: "All", count: SKILLS.length },
+  { value: "pinned", zh: "常用", en: "Favorites", count: SKILLS.filter((s) => s.pinned).length },
+  ...categories.map((cat) => ({
+    value: cat.name, zh: cat.name, en: cat.english, count: cat.skills.length,
+  })),
+];
+const catId = (name: string) => `cat-${name.toLowerCase().replace(/[^a-z0-9一-龥]+/g, "-").replace(/^-|-$/g, "")}`;
 ---
 <BaseLayout
   active="skills"
   title="Skills 导航"
-  description="我常用的 Claude Code Skills 收藏：写作、代码审查、文档处理、系统配置，点击命令徽章一键复制调用。"
+  description="我常用的 Claude Code 技能与命令，涵盖写作、代码、文档和系统配置。按任务搜索，查看示例，复制命令。"
   bodyClass="skills-page"
 >
-  <div class="article-shell">
-    <section class="page-head skills-head">
+  <div class="article-shell" data-skills-workspace>
+    <header class="skills-head">
       <div>
-        <div class="kicker">
-          <span class="dot"></span>
-          <span><span class="t-zh" data-pagefind-ignore>Skills 导航</span><span class="t-en" data-pagefind-ignore>Claude Code · Skills</span></span>
-          <span class="rule"></span>
-          <span>Slash Commands</span>
+        <div class="skills-kicker">Claude Code <span aria-hidden="true"></span> Skills</div>
+        <h1><T zh="常用技能手册" en="Skill handbook" /></h1>
+        <p><T zh="点一下命令即可复制。在装有对应技能的 Claude Code 里粘贴，再补上你的任务。"
+              en="Click a command to copy it. Paste it into Claude Code with the skill installed, then add your task." /></p>
+      </div>
+      <div class="skills-console" data-skills-console>
+        <label for="skills-search-input"><T zh="想做什么？" en="What do you need to do?" /></label>
+        <div class="skills-search">
+          <svg class="icon" aria-hidden="true"><use href="#icon-search"></use></svg>
+          <input type="search" id="skills-search-input" autocomplete="off" spellcheck="false"
+            aria-controls="skill-results" placeholder="搜索任务、命令或关键词"
+            data-tt="placeholder" data-tt-placeholder="搜索任务、命令或关键词|Search tasks, commands or keywords" />
         </div>
-        <h1><span class="t-zh" data-pagefind-ignore>常用 Skills，<br />一处收藏，随取随用。</span><span class="t-en" data-pagefind-ignore>The Skills I use most,<br />collected in one place.</span></h1>
-        <p class="sub">
-          <span class="t-zh" data-pagefind-ignore>这里收藏的是我在 Claude Code 里最常调用的 Skill，从写作、代码审查到文档处理和系统配置。点击任意 <code>/command</code> 徽章即可复制命令。</span>
-          <span class="t-en" data-pagefind-ignore>The Skills I invoke most in Claude Code — from writing and code review to docs and system setup. Click any <code>/command</code> badge to copy it.</span>
-        </p>
-      </div>
-      <div class="right">
-        <div class="big">{SKILLS.length}</div>
-        <div><span class="t-zh" data-pagefind-ignore>技能总数</span><span class="t-en" data-pagefind-ignore>Total Skills</span></div>
-        <div class="cat-count"><span class="t-zh" data-pagefind-ignore>{SKILL_CATEGORIES.length} 个分类</span><span class="t-en" data-pagefind-ignore>{SKILL_CATEGORIES.length} Categories</span></div>
-        <div><span class="t-zh" data-pagefind-ignore>{pinnedSkills.length} 个置顶</span><span class="t-en" data-pagefind-ignore>{pinnedSkills.length} Pinned</span></div>
-      </div>
-    </section>
-
-    <div class="skills-strip">
-      <div><span class="label"><span class="t-zh" data-pagefind-ignore>用途</span><span class="t-en" data-pagefind-ignore>Use</span></span><span class="value"><span class="t-zh" data-pagefind-ignore>写作 · 代码 · 文档 · 系统</span><span class="t-en" data-pagefind-ignore>Writing · Code · Docs · System</span></span></div>
-      <div><span class="label"><span class="t-zh" data-pagefind-ignore>调用方式</span><span class="t-en" data-pagefind-ignore>Invoke</span></span><span class="value">Claude Code 内输入 /skill-name</span></div>
-      <div><span class="label"><span class="t-zh" data-pagefind-ignore>技能标签</span><span class="t-en" data-pagefind-ignore>Skill Tags</span></span><span class="value"><span class="t-zh" data-pagefind-ignore>{totalTags} 个标签</span><span class="t-en" data-pagefind-ignore>{totalTags} Tags</span></span></div>
-      <div><span class="label"><span class="t-zh" data-pagefind-ignore>理念</span><span class="t-en" data-pagefind-ignore>Philosophy</span></span><span class="value"><span class="t-zh" data-pagefind-ignore>省去重复描述，专注创造</span><span class="t-en" data-pagefind-ignore>Skip the repetition, focus on creating</span></span></div>
-    </div>
-
-    <section class="skills-workbench" data-pagefind-ignore>
-      <div class="skills-workbench-lead">
-        <span class="label">Skills Launchpad</span>
-        <h2><span class="t-zh" data-pagefind-ignore>Skill 让 Claude 更懂你的工作流。</span><span class="t-en" data-pagefind-ignore>Skills teach Claude your workflow.</span></h2>
-        <p><span class="t-zh" data-pagefind-ignore>每个 Skill 是一段预设好的指令集：触发一个词，Claude 就知道该怎么做。这里收藏的都是我真实在用的，按类目整理，支持搜索过滤。</span><span class="t-en" data-pagefind-ignore>Each Skill is a preset instruction set: trigger one word and Claude knows what to do. Everything here is in real use — organized by category, searchable and filterable.</span></p>
-      </div>
-      <div class="skills-metrics">
-        <div><span>{SKILLS.length}</span><small><span class="t-zh" data-pagefind-ignore>技能总数</span><span class="t-en" data-pagefind-ignore>Total Skills</span></small></div>
-        <div><span>{SKILL_CATEGORIES.length}</span><small><span class="t-zh" data-pagefind-ignore>分类</span><span class="t-en" data-pagefind-ignore>Categories</span></small></div>
-        <div><span>{pinnedSkills.length}</span><small><span class="t-zh" data-pagefind-ignore>置顶</span><span class="t-en" data-pagefind-ignore>Pinned</span></small></div>
-        <div><span>{totalTags}</span><small><span class="t-zh" data-pagefind-ignore>标签</span><span class="t-en" data-pagefind-ignore>Tags</span></small></div>
-      </div>
-    </section>
-
-    <nav class="skill-cat-rail" aria-label="技能分类" data-tt="aria-label" data-tt-aria-label="技能分类|Skill categories">
-      <button type="button" class="active" data-cat-filter="all">
-        <span>00 · ALL</span>
-        <strong><span class="t-zh" data-pagefind-ignore>全部</span><span class="t-en" data-pagefind-ignore>All</span></strong>
-        <em>{SKILLS.length}</em>
-      </button>
-      {categories.map((cat, index) => (
-        <button type="button" data-cat-filter={cat.name} data-cat-target={`#${catId(cat.name)}`}>
-          <span><span class="t-zh" data-pagefind-ignore>{pad2(index + 1)}</span><span class="t-en" data-pagefind-ignore>{pad2(index + 1)} · {cat.english}</span></span>
-          <strong><span class="t-zh" data-pagefind-ignore>{cat.name}</span><span class="t-en" data-pagefind-ignore>{cat.english}</span></strong>
-          <em>{cat.skills.length}</em>
-        </button>
-      ))}
-    </nav>
-
-    <section class="skills-console" data-skills-console data-pagefind-ignore>
-      <div class="skills-search">
-        <label for="skills-search-input"><span class="t-zh" data-pagefind-ignore>搜索技能</span><span class="t-en" data-pagefind-ignore>Search Skills</span></label>
-        <input id="skills-search-input" type="search" placeholder="搜索技能名称、描述或触发语句..." autocomplete="off" data-tt="placeholder" data-tt-placeholder="搜索技能名称、描述或触发语句...|Search by name, description or trigger..." />
-      </div>
-      <div class="skills-console-side">
-        <p class="skills-result" data-skills-summary><span class="t-zh" data-pagefind-ignore>{SKILLS.length} 个技能就绪</span><span class="t-en" data-pagefind-ignore>{SKILLS.length} skills ready</span></p>
-      </div>
-    </section>
-
-    <div class="skills-workspace" data-skills-workspace>
-      <section class="skills-pinned" data-pinned-section>
-        <header class="section-head">
-          <h3><span class="t-zh" data-pagefind-ignore>快速启动</span><span class="t-en" data-pagefind-ignore>Quick Launch</span></h3>
-          <span class="latin">Launchpad</span>
-          <span class="count"><span class="t-zh" data-pagefind-ignore><em>{pinnedSkills.length}</em> 个常用入口 · 点击命令徽章复制</span><span class="t-en" data-pagefind-ignore><em>{pinnedSkills.length}</em> entries · click a badge to copy</span></span>
-        </header>
-        <div class="skill-card-grid">
-          {pinnedSkills.map((skill) => (
-            <div
-              class="skill-card"
-              data-skill-card
-              data-pinned={skill.pinned ? "true" : "false"}
-              data-cat={skill.category}
-              data-search={`${skill.name} ${skill.command} ${skill.title} ${skill.titleEn ?? ""} ${skill.description} ${skill.descriptionEn ?? ""} ${skill.category} ${catEnOf(skill.category)} ${skill.triggers.join(" ")} ${skill.tags.join(" ")}`.toLowerCase()}
-            >
-              <div class="skill-card-top">
-                <button
-                  class="skill-cmd"
-                  type="button"
-                  data-cmd={skill.command}
-                  title={`复制 ${skill.command}`}
-                  aria-label={`复制命令 ${skill.command}`}
-                  data-tt="title,aria-label"
-                  data-tt-title={`复制 ${skill.command}|Copy ${skill.command}`}
-                  data-tt-aria-label={`复制命令 ${skill.command}|Copy command ${skill.command}`}
-                >
-                  <svg viewBox="0 0 16 16" aria-hidden="true"><rect x="4" y="4" width="9" height="11" rx="1.5"/><path d="M4 4V2.5A1.5 1.5 0 0 1 5.5 1h7A1.5 1.5 0 0 1 14 2.5v9A1.5 1.5 0 0 1 12.5 13H11"/></svg>
-                  {skill.command}
-                </button>
-                <span class="skill-cat-badge"><span class="t-zh" data-pagefind-ignore>{skill.category}</span><span class="t-en" data-pagefind-ignore>{catEnOf(skill.category)}</span></span>
-              </div>
-              <h2><span class="t-zh" data-pagefind-ignore>{skill.title}</span><span class="t-en" data-pagefind-ignore>{skill.titleEn ?? skill.title}</span></h2>
-              <p><span class="t-zh" data-pagefind-ignore>{skill.description}</span><span class="t-en" data-pagefind-ignore>{skill.descriptionEn ?? skill.description}</span></p>
-              {skill.triggers.length > 0 && (
-                <div class="skill-triggers">
-                  {skill.triggers.slice(0, 3).map((t) => (
-                    <span class="skill-trigger">{t}</span>
-                  ))}
-                </div>
-              )}
-              <div class="skill-card-foot">
-                <div class="skill-card-tags">
-                  {skill.tags.slice(0, 3).map((tag) => <span>{tag}</span>)}
-                </div>
-              </div>
-            </div>
-          ))}
+        <div class="skills-suggestions">
+          <T zh="试试" en="Try" />
+          <button type="button" data-suggestion><T zh="审查 PR" en="Review PR" /></button>
+          <button type="button" data-suggestion><T zh="合并 PDF" en="Merge PDF" /></button>
+          <button type="button" data-suggestion><T zh="定时任务" en="Scheduled tasks" /></button>
         </div>
-      </section>
-
-      <section class="skills-flow">
-        <header class="section-head">
-          <h3><span class="t-zh" data-pagefind-ignore>分类索引</span><span class="t-en" data-pagefind-ignore>Categories</span></h3>
-          <span class="latin">Category Index</span>
-          <span class="count"><span class="t-zh" data-pagefind-ignore><em>{SKILL_CATEGORIES.length}</em> 个分类</span><span class="t-en" data-pagefind-ignore><em>{SKILL_CATEGORIES.length}</em> Categories</span></span>
-        </header>
-
-        {categories.map((cat, catIndex) => (
-          <section
-            class="skill-cat-section"
-            id={catId(cat.name)}
-            data-cat-section={cat.name}
-          >
-            <div class="skill-cat-head">
-              <span class="num">{pad2(catIndex + 1)}</span>
-              <div>
-                <h2><span class="t-zh" data-pagefind-ignore>{cat.name}</span><span class="t-en" data-pagefind-ignore>{cat.english}</span></h2>
-                <p><span class="t-zh" data-pagefind-ignore>{cat.summary}</span><span class="t-en" data-pagefind-ignore>{cat.summaryEn ?? cat.summary}</span></p>
-              </div>
-              <span class="cat-count"><span class="t-zh" data-pagefind-ignore>{cat.skills.length} 个技能</span><span class="t-en" data-pagefind-ignore>{cat.skills.length} Skills</span></span>
-              <span class="english">{cat.english}</span>
-            </div>
-            <div class="skill-table">
-              {cat.skills.map((skill, skillIndex) => (
-                <div
-                  class="skill-row"
-                  data-skill-card
-                  data-skill-kind="row"
-                  data-cat={skill.category}
-                  data-search={`${skill.name} ${skill.command} ${skill.title} ${skill.titleEn ?? ""} ${skill.description} ${skill.descriptionEn ?? ""} ${skill.category} ${catEnOf(skill.category)} ${skill.triggers.join(" ")} ${skill.tags.join(" ")}`.toLowerCase()}
-                >
-                  <span class="num">{pad2(skillIndex + 1)}</span>
-                  <button
-                    class="skill-cmd"
-                    type="button"
-                    data-cmd={skill.command}
-                    title={`复制 ${skill.command}`}
-                    aria-label={`复制命令 ${skill.command}`}
-                    data-tt="title,aria-label"
-                    data-tt-title={`复制 ${skill.command}|Copy ${skill.command}`}
-                    data-tt-aria-label={`复制命令 ${skill.command}|Copy command ${skill.command}`}
-                  >
-                    <svg viewBox="0 0 16 16" aria-hidden="true"><rect x="4" y="4" width="9" height="11" rx="1.5"/><path d="M4 4V2.5A1.5 1.5 0 0 1 5.5 1h7A1.5 1.5 0 0 1 14 2.5v9A1.5 1.5 0 0 1 12.5 13H11"/></svg>
-                    {skill.command}
-                  </button>
-                  <span class="main">
-                    <strong><span class="t-zh" data-pagefind-ignore>{skill.title}</span><span class="t-en" data-pagefind-ignore>{skill.titleEn ?? skill.title}</span></strong>
-                    <small><span class="t-zh" data-pagefind-ignore>{skill.description}</span><span class="t-en" data-pagefind-ignore>{skill.descriptionEn ?? skill.description}</span></small>
-                  </span>
-                  <span class="row-cat"><span class="t-zh" data-pagefind-ignore>{skill.category}</span><span class="t-en" data-pagefind-ignore>{catEnOf(skill.category)}</span></span>
-                  <span class="row-triggers">{skill.triggers.slice(0, 2).join(" / ")}</span>
-                </div>
-              ))}
-            </div>
-          </section>
+      </div>
+    </header>
+    <div class="skills-toolbar">
+      <nav class="skill-cat-rail" aria-label="筛选技能" data-tt="aria-label" data-tt-aria-label="筛选技能|Filter skills">
+        {filters.map((f) => (
+          <button type="button" data-cat-filter={f.value} aria-pressed={f.value === "all" ? "true" : "false"} aria-controls="skill-results">
+            <T zh={f.zh} en={f.en} /><small>{f.count}</small>
+          </button>
         ))}
-        <p class="skills-empty" hidden data-skills-empty><span class="t-zh" data-pagefind-ignore>没有匹配到 Skill。换个关键词试试。</span><span class="t-en" data-pagefind-ignore>No skills matched. Try another keyword.</span></p>
-      </section>
+      </nav>
+      <div class="skills-result">
+        <span data-skills-summary role="status" aria-atomic="true">
+          <span data-result-count>{SKILLS.length}</span> <T zh="项技能" en="results" />
+        </span>
+        <button type="button" data-reset hidden><T zh="重置" en="Reset" /></button>
+      </div>
     </div>
+    <div id="skill-results">
+      {categories.map((cat, index) => (
+        <section class="skill-cat-section" id={catId(cat.name)} data-cat-section={cat.name}>
+          <header>
+            <span aria-hidden="true">{String(index + 1).padStart(2, "0")}</span>
+            <h2><T zh={cat.name} en={cat.english} /></h2>
+            <p><T zh={cat.summary} en={cat.summaryEn ?? cat.summary} /></p>
+          </header>
+          <div>
+            {cat.skills.map((skill) => (
+              <div class="skill-row" data-skill-card data-name={skill.name} data-cat={cat.name}
+                data-pinned={skill.pinned ? "true" : "false"}
+                data-search={[skill.name, skill.command, skill.title, skill.titleEn, skill.description,
+                  skill.descriptionEn, cat.name, cat.english, skill.example, ...skill.triggers, ...skill.tags].join(" ").toLowerCase()}>
+                <h3><T zh={skill.title} en={skill.titleEn ?? skill.title} /></h3>
+                <button class="skill-cmd" type="button" data-cmd={skill.command}
+                  aria-label={`复制命令 ${skill.command}`} data-tt="aria-label"
+                  data-tt-aria-label={`复制命令 ${skill.command}|Copy command ${skill.command}`}>
+                  <code>{skill.command}</code>
+                  <svg viewBox="0 0 20 20" aria-hidden="true">
+                    <rect x="6" y="6" width="11" height="12" rx="2" />
+                    <path d="M3 14V4a2 2 0 0 1 2-2h8" />
+                  </svg>
+                </button>
+                <p><T zh={skill.description} en={skill.descriptionEn ?? skill.description} /></p>
+                {skill.example && (
+                  <div class="skill-example">
+                    <T zh="用法示例" en="Example" />
+                    <button type="button" data-cmd={skill.example}>
+                      <code>{skill.example}</code> <T zh="复制" en="Copy" />
+                    </button>
+                  </div>
+                )}
+                {skill.triggers.length > 0 && (
+                  <details>
+                    <summary><T zh="常用说法" en="Chinese prompts" /></summary>
+                    <ul>
+                      {skill.triggers.map((phrase) => <li lang="zh-CN">{phrase}</li>)}
+                    </ul>
+                  </details>
+                )}
+              </div>
+            ))}
+          </div>
+        </section>
+      ))}
+      <div class="skills-empty" data-skills-empty hidden>
+        <p><T zh="没有匹配的技能。试试更短的关键词，或查看全部技能。" en="No matches. Try a shorter keyword or show all skills." /></p>
+        <button type="button" data-reset><T zh="查看全部技能" en="Show all skills" /></button>
+      </div>
+    </div>
+    <div class="skill-notice" role="status" aria-atomic="true"></div>
+    <dialog class="skill-manual" aria-labelledby="skill-manual-title" aria-describedby="skill-manual-help">
+      <h2 id="skill-manual-title"><T zh="请手动复制" en="Copy manually" /></h2>
+      <p id="skill-manual-help">
+        <T zh="浏览器未能自动复制。按 ⌘C 或 Ctrl+C 复制选中的文字，手机上可以长按复制。"
+          en="Automatic copying failed. Press ⌘C or Ctrl+C to copy the selected text, or touch and hold on mobile." />
+      </p>
+      <input readonly aria-label="命令" data-tt="aria-label" data-tt-aria-label="命令|Command" />
+      <form method="dialog"><button type="submit"><T zh="关闭" en="Close" /></button></form>
+    </dialog>
   </div>
 </BaseLayout>
 
 <script>
-(function () {
-  var console_ = document.querySelector('[data-skills-console]') as HTMLElement | null;
-  if (!console_ || (console_ as any).__ready) return;
-  (console_ as any).__ready = true;
+  function initSkills() {
+    const root = document.querySelector<HTMLElement>("[data-skills-workspace]");
+    if (!root || root.dataset.ready) return;
+    root.dataset.ready = "true";
 
-  var input = document.getElementById('skills-search-input') as HTMLInputElement | null;
-  var catBtns = Array.from(document.querySelectorAll('[data-cat-filter]')) as HTMLElement[];
-  var allCards = Array.from(document.querySelectorAll('[data-skill-card]')) as HTMLElement[];
-  var pinnedSection = document.querySelector('[data-pinned-section]') as HTMLElement | null;
-  var catSections = Array.from(document.querySelectorAll('[data-cat-section]')) as HTMLElement[];
-  var summary = document.querySelector('[data-skills-summary]') as HTMLElement | null;
-  var emptyMsg = document.querySelector('[data-skills-empty]') as HTMLElement | null;
-  var currentCat = 'all';
-  var currentQuery = '';
+    const input = root.querySelector<HTMLInputElement>("#skills-search-input")!;
+    const buttons = root.querySelectorAll<HTMLButtonElement>("[data-cat-filter]");
+    const rows = root.querySelectorAll<HTMLElement>("[data-skill-card]");
+    const sections = root.querySelectorAll<HTMLElement>("[data-cat-section]");
+    const summary = root.querySelector<HTMLElement>("[data-result-count]")!;
+    const reset = root.querySelector<HTMLButtonElement>(".skills-result [data-reset]")!;
+    const empty = root.querySelector<HTMLElement>("[data-skills-empty]")!;
+    const notice = root.querySelector<HTMLElement>(".skill-notice")!;
+    const manual = root.querySelector<HTMLDialogElement>(".skill-manual")!;
+    const field = manual.querySelector("input")!;
+    const requested = new URLSearchParams(location.search).get("skill");
+    let current = Array.from(rows).find((row) => row.dataset.name === requested);
+    let category = "all";
+    let timer: number | undefined;
 
-  function isVisible(card: HTMLElement) {
-    var search = card.dataset.search || '';
-    var cat = card.dataset.cat || '';
-    var matchesCat = currentCat === 'all' || cat === currentCat;
-    var matchesQuery = !currentQuery || search.includes(currentQuery);
-    return matchesCat && matchesQuery;
-  }
-
-  function update() {
-    var visibleCount = 0;
-    var pinnedVisible = 0;
-
-    allCards.forEach(function (card) {
-      var visible = isVisible(card);
-      card.hidden = !visible;
-      if (visible) {
-        visibleCount++;
-        if (card.dataset.pinned === 'true') pinnedVisible++;
-      }
-    });
-
-    // Show/hide pinned section
-    if (pinnedSection) {
-      var hasPinnedVisible = Array.from(pinnedSection.querySelectorAll('[data-skill-card]'))
-        .some(function (c) { return !(c as HTMLElement).hidden && (c as HTMLElement).dataset.pinned === 'true'; });
-      pinnedSection.hidden = !hasPinnedVisible || currentCat !== 'all' || !!currentQuery;
+    function clearSkillLink() {
+      const url = new URL(location.href);
+      if (!url.searchParams.has("skill")) return;
+      current?.removeAttribute("data-current");
+      current = undefined;
+      url.searchParams.delete("skill");
+      history.replaceState(history.state, "", url);
     }
 
-    // Show/hide category sections
-    catSections.forEach(function (sec) {
-      var hasSectionVisible = Array.from(sec.querySelectorAll('[data-skill-card]'))
-        .some(function (c) { return !(c as HTMLElement).hidden; });
-      sec.hidden = !hasSectionVisible;
-    });
-
-    if (emptyMsg) emptyMsg.hidden = visibleCount > 0;
-
-    if (summary) {
-      var t = (window as any).__T || function (k: string) { return k; };
-      var catLabel = currentCat === 'all' ? t('allLabel') : currentCat;
-      var queryLabel = currentQuery ? ' · "' + currentQuery + '"' : '';
-      summary.textContent = String(t('skillsSummary')).replace('{n}', String(visibleCount)).replace('{label}', catLabel) + queryLabel;
+    function filter() {
+      const terms = input.value.toLowerCase().trim().split(/\s+/).filter(Boolean);
+      let count = 0;
+      buttons.forEach((button) => {
+        button.setAttribute("aria-pressed", String(category === button.dataset.catFilter));
+      });
+      rows.forEach((row) => {
+        const inCategory = category === "all" || row.dataset.cat === category ||
+          (category === "pinned" && row.dataset.pinned === "true");
+        row.hidden = current ? current !== row :
+          !inCategory || !terms.every((term) => row.dataset.search!.includes(term));
+        if (!row.hidden) count++;
+      });
+      sections.forEach((section) => {
+        section.hidden = !section.querySelector("[data-skill-card]:not([hidden])");
+      });
+      summary.textContent = String(count);
+      empty.hidden = count !== 0;
+      reset.hidden = !current && !terms.length && category === "all";
     }
-  }
 
-  // Category filter
-  catBtns.forEach(function (btn) {
-    btn.addEventListener('click', function () {
-      catBtns.forEach(function (b) { b.classList.remove('active'); });
-      btn.classList.add('active');
-      currentCat = btn.dataset.catFilter || 'all';
-      // Scroll to section if a specific cat is chosen
-      var target = btn.dataset.catTarget;
-      if (target && currentCat !== 'all') {
-        var el = document.querySelector(target) as Element | null;
-        if (el) { var _el = el; setTimeout(function () { _el.scrollIntoView({ behavior: 'smooth', block: 'start' }); }, 50); }
-      }
-      update();
+    input.addEventListener("input", () => {
+      clearSkillLink();
+      filter();
     });
-  });
-
-  // Search
-  var debounce: ReturnType<typeof setTimeout>;
-  if (input) {
-    input.addEventListener('input', function () {
-      clearTimeout(debounce);
-      debounce = setTimeout(function () {
-        currentQuery = (input as HTMLInputElement).value.trim().toLowerCase();
-        update();
-      }, 160);
-    });
-  }
-
-  // Copy command
-  if (!(window as any).__skillsClickBound) {
-    (window as any).__skillsClickBound = true;
-    document.addEventListener('click', function (e) {
-      var btn = (e.target as HTMLElement).closest('[data-cmd]') as HTMLElement | null;
-      if (!btn) return;
-      var cmd = btn.dataset.cmd || '';
-      var _btn = btn;
-      navigator.clipboard.writeText(cmd).then(function () {
-        _btn.classList.add('copied');
-        var orig = _btn.innerHTML;
-        var copiedText = (window as any).__T ? (window as any).__T('copied') : '已复制';
-        _btn.innerHTML = '<svg viewBox="0 0 16 16" style="width:11px;height:11px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round" aria-hidden="true"><polyline points="2 8 6 12 14 4"/></svg> ' + copiedText;
-        setTimeout(function () {
-          _btn.classList.remove('copied');
-          _btn.innerHTML = orig;
-        }, 1800);
-      }).catch(function () {
-        var ta = document.createElement('textarea');
-        ta.value = cmd;
-        ta.style.position = 'fixed';
-        ta.style.opacity = '0';
-        document.body.appendChild(ta);
-        ta.select();
-        try { document.execCommand('copy'); } catch (_) {}
-        document.body.removeChild(ta);
-        _btn.classList.add('copied');
-        setTimeout(function () { _btn.classList.remove('copied'); }, 1800);
+    buttons.forEach((button) => button.addEventListener("click", () => {
+      clearSkillLink();
+      category = button.dataset.catFilter!;
+      filter();
+    }));
+    root.querySelectorAll<HTMLButtonElement>("[data-reset], [data-suggestion]").forEach((button) => {
+      button.addEventListener("click", () => {
+        clearSkillLink();
+        category = "all";
+        input.value = button.hasAttribute("data-suggestion") ? button.innerText.trim() : "";
+        filter();
+        input.focus();
       });
     });
+    root.querySelectorAll<HTMLButtonElement>("[data-cmd]").forEach((button) => {
+      button.addEventListener("click", async () => {
+        const text = button.dataset.cmd!;
+        window.clearTimeout(timer);
+        notice.textContent = "";
+        try {
+          await navigator.clipboard.writeText(text);
+        } catch {
+          if (!manual.isConnected) return;
+          field.value = text;
+          manual.showModal();
+          field.focus();
+          field.select();
+          return;
+        }
+        const copied = document.documentElement.dataset.lang === "en" ? "Copied" : "已复制";
+        notice.textContent = copied + " " + text;
+        timer = window.setTimeout(() => { notice.textContent = ""; }, 2000);
+      });
+    });
+    if (current) {
+      current.setAttribute("data-current", "");
+      input.value = "";
+    }
+    filter();
+    if (current) current.scrollIntoView({ block: "nearest" });
   }
 
-  update();
-
-  // Re-render the summary line when the UI language toggles.
-  (window as any).__liliRefreshSkillsLang = update;
-})();
+  initSkills();
+  document.addEventListener("astro:page-load", initSkills);
 </script>
