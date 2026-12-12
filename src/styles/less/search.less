@@ -1,76 +1,60 @@
 .search-page {
   position: fixed;
-  top: 0;
-  right: 0;
-  bottom: 0;
-  left: 0;
-  z-index: 100;
+  inset: 0;
+  z-index: 2000;
   background: var(--color-bg);
-  -webkit-transition: all 400ms cubic-bezier(0.32, 1, 0.23, 1);
-  transition: all 400ms cubic-bezier(0.32, 1, 0.23, 1);
-  -webkit-transform: translate(0, 100%);
-  -ms-transform: translate(0, 100%);
-  transform: translate(0, 100%);
+  visibility: hidden;
   opacity: 0;
+  transition: opacity .16s ease, visibility .16s;
 
-  &.search-active {
-    opacity: 1;
-    -webkit-transform: translate(0, 0) scale(1, 1);
-    -ms-transform: translate(0, 0) scale(1, 1);
-    transform: translate(0, 0) scale(1, 1);
-    .search-main {
-      opacity: 1;
-    }
-  }
-
+  &.search-active { visibility: visible; opacity: 1; transition-property: opacity; }
   .search-main {
-    padding-top: 80px;
+    display: flex;
+    flex-direction: column;
+    width: min(100%, 820px);
     height: 100%;
-    opacity: 0;
-    -webkit-transition: all 400ms cubic-bezier(0.32, 1, 0.23, 1) 250ms;
-    transition: all 400ms cubic-bezier(0.32, 1, 0.23, 1) 250ms;
-    .row,
-    .row > div {
-      height: 100%;
-    }
+    margin: auto;
+    padding: clamp(16px, 6vh, 64px) clamp(16px, 4vw, 40px) 0;
   }
-
-  .search-icon-close-container {
-    position: absolute;
-    z-index: 1;
-    padding: 16px;
-    top: 0;
-    right: 2px;
-    i {
-      font-size: 20px;
-    }
+  .search-field {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 6px 0;
+    border-bottom: 2px solid var(--rule);
+    color: var(--ink-3);
+    font-size: 20px;
+    &:focus-within { border-color: var(--accent); color: var(--accent); }
   }
-
   #search-input {
-    .monospace;
-
-    // poorman's reset
+    min-width: 0;
+    flex: 1;
     border: none;
     outline: none;
-    padding: 0;
-    margin: 0;
-    // poorman's reset end
-
-    width: 100%;
-    font-size: 30px;
-    font-weight: bold;
-    color: var(--color-text);
-
-    @media only screen and (min-width: 768px) {
-      margin-left: 20px;
-    }
+    padding: 10px 0;
+    background: transparent;
+    color: var(--ink);
+    font: 500 clamp(17px, 3vw, 25px)/1.4 var(--sans);
+    &::placeholder { color: var(--ink-3); opacity: 1; }
   }
-
-  #search-results {
-    overflow: auto;
-    height: 100%;
-    -webkit-overflow-scrolling: touch;
-    padding-bottom: 80px;
+  .search-icon-close {
+    display: grid;
+    place-items: center;
+    width: 44px;
+    height: 44px;
+    border: 0;
+    border-radius: 50%;
+    color: var(--ink-2);
+    background: transparent;
+    &:hover { color: var(--accent); background: var(--hl); }
+  }
+  .search-scroll {
+    min-height: 0;
+    overflow-y: auto;
+    overflow-wrap: anywhere;
+    overscroll-behavior: contain;
+    padding: 4px 5px calc(32px + env(safe-area-inset-bottom));
+    margin: 0 -5px;
   }
 
   // Result items (editorial)
@@ -79,9 +63,7 @@
     padding: 18px 2px;
     border-bottom: 1px solid var(--color-border);
   }
-  .search-result.page-result {
-    opacity: 0.82;
-  }
+
   .search-result:hover .sr-t { color: var(--color-primary); }
   .search-result .sr-t {
     display: block;
@@ -112,17 +94,17 @@
     align-items: center;
     gap: 8px 10px;
     margin-top: 6px;
-    font-size: 11.5px;
+    font-size: 12px;
     color: var(--ink-4);
   }
   .search-result .sr-tag {
     .monospace;
     color: var(--accent);
-    font-size: 10.5px;
+    font-size: 11px;
   }
   .search-result .sr-date {
     .monospace;
-    font-size: 10.5px;
+    font-size: 11px;
     letter-spacing: 0.04em;
   }
   .search-result .sr-hit {
@@ -133,7 +115,7 @@
     padding: 1px 6px;
     border: 1px solid var(--rule);
     border-radius: 3px;
-    font-size: 10px;
+    font-size: 11px;
     color: var(--ink-4);
     background: var(--paper);
   }
@@ -168,8 +150,8 @@
   border: 1px solid transparent;
   background: var(--rule-soft, var(--rule));
   color: var(--ink-3);
-  font-size: 11.5px;
-  padding: 4px 9px;
+  font-size: 12px;
+  padding: 8px 10px;
   border-radius: 3px;
   cursor: pointer;
   transition: all 0.15s;
@@ -184,9 +166,12 @@
 // Tag filter chips
 .search-tags {
   display: flex;
-  flex-wrap: wrap;
+  overflow-x: auto;
   gap: 8px;
-  padding: 12px 0 4px;
+  padding: 12px 4px 8px;
+  scrollbar-width: thin;
+  overscroll-behavior-inline: contain;
+  .search-tag-chip { flex-shrink: 0; }
 }
 .search-tag-chip {
   .monospace;
@@ -194,15 +179,15 @@
   border: 1px solid var(--rule);
   background: var(--paper);
   color: var(--ink-3);
-  font-size: 11.5px;
-  padding: 4px 10px;
+  font-size: 12px;
+  padding: 8px 10px;
   border-radius: 3px;
   cursor: pointer;
   transition: all 0.15s;
 
   .tag-count {
     color: var(--ink-4);
-    font-size: 10px;
+    font-size: 11px;
     margin-left: 2px;
   }
   &:hover {
@@ -213,14 +198,14 @@
     background: var(--accent);
     color: var(--paper);
     border-color: var(--accent);
-    .tag-count { color: var(--paper); opacity: 0.7; }
+    .tag-count { color: var(--paper); opacity: 1; }
   }
 }
 
 // Recommended articles (empty state)
 .search-rec-header {
   .monospace;
-  font-size: 10.5px;
+  font-size: 11px;
   letter-spacing: 0.14em;
   text-transform: uppercase;
   color: var(--ink-4);
@@ -232,45 +217,20 @@
   display: flex;
 }
 
-// Search icon + keyboard shortcut badge
-.search-icon a,
-.search-icon-close {
-  cursor: pointer;
-  font-size: 30px;
-  color: var(--color-search-icon);
-  -webkit-transition: all 0.25s;
-  transition: all 0.25s;
-}
-
-.search-icon a:hover,
-.search-icon-close:hover {
-  opacity: 0.8;
-}
-
-.search-icon,
-.search-icon-close {
-  font-size: 16px;
-}
-
-// ⌘K badge on search icon (desktop only)
-.search-icon {
-  position: relative;
-}
-.search-icon::after {
-  content: "⌘K";
-  .monospace;
-  font-size: 9px;
-  position: absolute;
-  top: -4px;
-  right: -6px;
-  padding: 1px 4px;
-  background: var(--rule);
-  color: var(--ink-3);
-  border-radius: 3px;
-  line-height: 1.4;
-  pointer-events: none;
-
-  @media only screen and (max-width: 768px) {
-    display: none;
+// Put the shortcut beside the magnifier on wide screens.
+@media (min-width: 1200px) {
+  .topbar .iconbtn.search-icon {
+    display: flex;
+    gap: 6px;
+    width: auto;
+    padding: 0 8px;
+    &::after {
+      content: "/";
+      font: 12px var(--mono);
+      line-height: 18px;
+      width: 18px;
+      border: var(--surface-border);
+      border-radius: 3px;
+    }
   }
 }

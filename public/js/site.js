@@ -31,7 +31,7 @@ function initBackToTop() {
   });
   btn.addEventListener('click', function (e) {
     e.preventDefault();
-    window.scrollTo({ top: 0, behavior: 'smooth' });
+    window.scrollTo({ top: 0, behavior: 'auto' });
   });
 }
 
@@ -149,7 +149,6 @@ if (!window._langChangeListenerAdded) {
       btn.setAttribute('aria-label', dark ? T('themeToLight') : T('themeToDark'));
     }
     if (window.__liliRefreshToolsLang) window.__liliRefreshToolsLang();
-    if (window.__liliRefreshSkillsLang) window.__liliRefreshSkillsLang();
   });
 }
 
@@ -173,7 +172,9 @@ function initNavToggle() {
   if (!btn || !bar) return;
 
   btn.addEventListener('click', function () {
-    setNavOpen(!bar.classList.contains('nav-open'));
+    var open = !bar.classList.contains('nav-open');
+    setNavOpen(open);
+    if (open) bar.querySelector('#primary-nav a').focus({ preventScroll: true });
   });
   // Dismiss on link tap.
   bar.querySelectorAll('#primary-nav a').forEach(function (a) {
@@ -183,7 +184,17 @@ function initNavToggle() {
 
 // Escape dismisses the open dropdown.
 document.addEventListener('keydown', function (e) {
-  if (e.key === 'Escape') setNavOpen(false);
+  if (e.key !== 'Escape' || !document.querySelector('.topbar.nav-open')) return;
+  setNavOpen(false);
+  document.getElementById('nav-toggle-btn').focus();
+});
+
+document.addEventListener('click', function (e) {
+  if (!e.target.closest('.topbar') && document.querySelector('.topbar.nav-open')) setNavOpen(false);
+});
+
+window.matchMedia('(min-width: 961px)').addEventListener('change', function (e) {
+  if (e.matches) setNavOpen(false);
 });
 
 // ===== Image lightbox (global) =====
@@ -276,201 +287,221 @@ function initLazyImages() {
 function initToolsStack() {
   var root = document.querySelector('.tools-console');
   if (!root || root.dataset.toolsStackReady === 'true') return;
+  var workspace = root.closest('[data-tools-workspace]');
+  if (!workspace) return;
   root.dataset.toolsStackReady = 'true';
+  root.hidden = false;
 
-  var input = document.getElementById('tools-search-input');
-  var filters = Array.prototype.slice.call(document.querySelectorAll('[data-filter]'));
-  var viewButtons = Array.prototype.slice.call(document.querySelectorAll('[data-view]'));
-  var cards = Array.prototype.slice.call(document.querySelectorAll('[data-tool-card]'));
-  var pinnedCards = Array.prototype.slice.call(document.querySelectorAll('[data-pinned-card]'));
-  var stars = Array.prototype.slice.call(document.querySelectorAll('[data-tool-star]'));
-  var sections = Array.prototype.slice.call(document.querySelectorAll('[data-stage-section]'));
-  var pinnedSection = document.querySelector('[data-pinned-section]');
-  var workspace = document.querySelector('[data-tools-workspace]');
-  var summary = document.querySelector('[data-tools-summary]');
-  var empty = document.querySelector('[data-tools-empty]');
-  var activeButton = document.querySelector('[data-filter].active');
-  var currentStage = activeButton ? activeButton.getAttribute('data-filter') || 'all' : 'all';
-  var pinnedLimit = 9;
-  var storageKey = 'lili-tools-clicks';
+  var input = root.querySelector('#tools-search-input');
+  var filters = Array.from(root.querySelectorAll('[data-filter]'));
+  var viewButtons = root.querySelectorAll('[data-tools-view]');
+  var savedButton = root.querySelector('[data-tools-saved]');
+  var savedCount = root.querySelector('[data-saved-count]');
+  var rows = Array.from(workspace.querySelectorAll('[data-tool-card]'));
+  var sections = workspace.querySelectorAll('[data-stage-section]');
+  var pinnedSection = workspace.querySelector('[data-pinned-section]');
+  var launch = workspace.querySelector('[data-tools-launch]');
+  var summary = workspace.querySelector('[data-tools-summary]');
+  var reset = workspace.querySelector('[data-tools-reset]');
+  var empty = workspace.querySelector('[data-tools-empty]');
+  var stage = filters[0];
+  var savedOnly = false;
+  var clicksKey = 'lili-tools-clicks';
   var pinsKey = 'lili-tools-pinned';
+  var viewKey = 'lili-tools-view';
 
-  document.documentElement.classList.add('tools-star-ready');
-
-  function isVisibleTool(el) {
-    return !el.hidden;
-  }
-
-  function readClicks() {
+  function readMap(key) {
     try {
-      return JSON.parse(localStorage.getItem(storageKey) || '{}');
-    } catch (e) {
-      return {};
-    }
-  }
-
-  function writeClicks(clicks) {
-    try {
-      localStorage.setItem(storageKey, JSON.stringify(clicks));
+      var value = JSON.parse(localStorage.getItem(key));
+      if (value && typeof value === 'object' && !Array.isArray(value)) return value;
     } catch (e) {}
+    return {};
   }
-
-  function clickScore(card, clicks) {
-    return Number(clicks[card.dataset.toolKey || ''] || 0);
+  function persist(key, value) {
+    try { localStorage.setItem(key, JSON.stringify(value)); } catch (e) {}
   }
+  var clicks = readMap(clicksKey);
+  var pins = readMap(pinsKey);
 
-  function readPins() {
-    try {
-      return JSON.parse(localStorage.getItem(pinsKey) || '{}');
-    } catch (e) {
-      return {};
-    }
-  }
-
-  function writePins(pins) {
-    try {
-      localStorage.setItem(pinsKey, JSON.stringify(pins));
-    } catch (e) {}
-  }
-
-  function pinTime(card, pins) {
-    return Number(pins[card.dataset.toolKey || ''] || 0);
-  }
-
-  function syncStarStates() {
-    var pins = readPins();
-    stars.forEach(function (star) {
-      var card = star.closest('[data-tool-card]');
-      var pinned = !!card && !!pins[card.dataset.toolKey];
-      star.classList.toggle('is-pinned', pinned);
-      star.setAttribute('aria-pressed', pinned ? 'true' : 'false');
-      star.setAttribute('title', pinned ? T('unpinTool') : T('pinTool'));
+  function setView(mode) {
+    workspace.dataset.view = mode;
+    viewButtons.forEach(function (button) {
+      button.setAttribute('aria-pressed', String(button.dataset.toolsView === mode));
     });
   }
+  var initialView = 'balanced';
+  try {
+    if (JSON.parse(localStorage.getItem(viewKey)) === 'compact') initialView = 'compact';
+  } catch (e) {}
+  setView(initialView);
 
-  function togglePin(card) {
-    var key = card.dataset.toolKey;
-    if (!key) return;
-    var pins = readPins();
-    if (pins[key]) delete pins[key];
-    else pins[key] = Date.now();
-    writePins(pins);
-    syncStarStates();
-    applyFilter();
+  function syncStars() {
+    var count = 0;
+    rows.forEach(function (row) {
+      var star = row.querySelector('[data-tool-star]');
+      var saved = !!pins[row.dataset.toolKey];
+      if (saved) count++;
+      var text = T(saved ? 'unpinTool' : 'pinTool');
+      // Unlike static translated titles, this label depends on the saved state.
+      star.removeAttribute('data-tt');
+      star.title = text;
+      star.setAttribute('aria-label', text + ' · ' + row.querySelector('strong').textContent);
+      star.setAttribute('aria-pressed', String(saved));
+    });
+    savedCount.textContent = String(count);
   }
 
-  function updatePinnedRanking() {
-    var clicks = readClicks();
-    var pins = readPins();
-    var visiblePinned = pinnedCards.filter(isVisibleTool);
-    visiblePinned.sort(function (a, b) {
-      var pinDiff = pinTime(b, pins) - pinTime(a, pins);
-      if (pinDiff) return pinDiff;
-      var scoreDiff = clickScore(b, clicks) - clickScore(a, clicks);
-      if (scoreDiff) return scoreDiff;
-      var pinnedDiff = (b.dataset.defaultPinned === 'true' ? 1 : 0) - (a.dataset.defaultPinned === 'true' ? 1 : 0);
-      if (pinnedDiff) return pinnedDiff;
-      return Number(a.dataset.defaultRank || 0) - Number(b.dataset.defaultRank || 0);
+  // Reuse the index entries. Only the nine visible shortcuts need a second DOM node.
+  function updateLaunch() {
+    var ranked = rows.slice().sort(function (a, b) {
+      var x = a.dataset.toolKey, y = b.dataset.toolKey;
+      return (pins[y] || 0) - (pins[x] || 0) ||
+        (clicks[y] || 0) - (clicks[x] || 0) ||
+        Number(b.dataset.defaultPinned === 'true') - Number(a.dataset.defaultPinned === 'true');
     });
+    var fragment = document.createDocumentFragment();
+    ranked.slice(0, 9).forEach(function (row) {
+      var card = row.cloneNode(true);
+      card.className = 'tool-card';
+      card.hidden = false;
+      card.removeAttribute('data-search');
+      fragment.appendChild(card);
+    });
+    launch.replaceChildren(fragment);
+  }
 
-    pinnedCards.forEach(function (card) {
-      card.style.order = '';
-    });
-    visiblePinned.forEach(function (card, index) {
-      card.style.order = String(index);
-      if (index >= pinnedLimit) card.hidden = true;
-    });
+  // A global search result should match exactly, even for GitHub vs GitHub Actions.
+  var initialTitle = new URL(window.location.href).searchParams.get('tool');
+  var exactRow = initialTitle && rows.find(function (row) {
+    return row.querySelector('strong').textContent === initialTitle;
+  });
+  if (initialTitle) input.value = initialTitle;
+  function clearTarget() {
+    exactRow = null;
+    var url = new URL(window.location.href);
+    if (!url.searchParams.has('tool')) return;
+    url.searchParams.delete('tool');
+    history.replaceState(history.state, '', url);
   }
 
   function applyFilter() {
-    var query = input ? input.value.trim().toLowerCase() : '';
-    var visibleKeys = {};
-    var visibleCount = 0;
-
-    cards.forEach(function (card) {
-      var stageMatch = currentStage === 'all' || card.dataset.stage === currentStage;
-      var textMatch = !query || (card.dataset.search || '').indexOf(query) >= 0;
-      var visible = stageMatch && textMatch;
-      card.hidden = !visible;
-      if (visible && card.dataset.toolKey) visibleKeys[card.dataset.toolKey] = true;
+    var terms = input.value.trim().toLowerCase().split(/\s+/).filter(Boolean);
+    var counts = new Map();
+    var resultCount = 0;
+    rows.forEach(function (row) {
+      var match = exactRow ? row === exactRow : terms.every(function (term) {
+        return row.dataset.search.includes(term);
+      });
+      if (savedOnly && !pins[row.dataset.toolKey]) match = false;
+      var name = row.dataset.stage;
+      if (match) {
+        counts.set(name, (counts.get(name) || 0) + 1);
+        counts.set('all', (counts.get('all') || 0) + 1);
+      }
+      row.hidden = !match || (stage !== filters[0] && stage.dataset.filter !== name);
+      if (!row.hidden) resultCount++;
     });
-
-    updatePinnedRanking();
-
+    filters.forEach(function (button) {
+      button.setAttribute('aria-pressed', String(stage === button));
+      button.querySelector('.total').textContent = String(counts.get(button.dataset.filter) || 0);
+    });
     sections.forEach(function (section) {
-      var visibleRows = Array.prototype.slice.call(section.querySelectorAll('[data-tool-card]')).filter(isVisibleTool).length;
-      var stageMatch = currentStage === 'all' || section.dataset.stageSection === currentStage;
-      section.hidden = !stageMatch || visibleRows === 0;
+      section.hidden = !section.querySelector('[data-tool-card]:not([hidden])');
     });
-
-    if (pinnedSection) {
-      var visiblePinned = Array.prototype.slice.call(pinnedSection.querySelectorAll('[data-tool-card]')).filter(isVisibleTool).length;
-      pinnedSection.hidden = visiblePinned === 0;
-    }
-
-    visibleCount = Object.keys(visibleKeys).length;
-    if (summary) {
-      var stageLabel = currentStage === 'all' ? T('toolsSummaryAll') : currentStage;
-      summary.textContent = T('toolsSummary').replace('{n}', String(visibleCount)).replace('{label}', stageLabel);
-    }
-    if (empty) empty.hidden = visibleCount > 0;
+    savedButton.setAttribute('aria-pressed', String(savedOnly));
+    var filtered = savedOnly || terms.length > 0 || stage !== filters[0];
+    pinnedSection.hidden = filtered;
+    reset.hidden = !filtered;
+    empty.hidden = resultCount > 0;
+    var noPins = savedOnly && savedCount.textContent === '0';
+    empty.querySelector('[data-no-favorites]').hidden = !noPins;
+    empty.querySelector('[data-no-results]').hidden = noPins;
+    var label = stage === filters[0] ? T('toolsSummaryAll') :
+      stage.querySelector(currentLang() === 'en' ? '.t-en' : '.t-zh').textContent;
+    summary.textContent = T('toolsSummary').replace('{n}', String(resultCount)).replace('{label}', label);
   }
 
+  function returnToResults() {
+    if (workspace.getBoundingClientRect().top < -root.offsetHeight) {
+      root.scrollIntoView({ block: 'start' });
+    }
+  }
+  input.addEventListener('input', function () {
+    clearTarget();
+    applyFilter();
+    returnToResults();
+  });
   filters.forEach(function (button) {
     button.addEventListener('click', function () {
-      currentStage = button.dataset.filter || 'all';
-      filters.forEach(function (item) { item.classList.toggle('active', item === button); });
+      stage = button;
       applyFilter();
-
-      var target = button.getAttribute('data-stage-target');
-      if (target && currentStage !== 'all') {
-        var el = document.querySelector(target);
-        if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' });
-      }
+      returnToResults();
+      button.scrollIntoView({ block: 'nearest', inline: 'nearest' });
     });
   });
-
+  savedButton.addEventListener('click', function () {
+    savedOnly = !savedOnly;
+    applyFilter();
+    returnToResults();
+  });
+  reset.addEventListener('click', function () {
+    clearTarget();
+    stage = filters[0];
+    savedOnly = false;
+    input.value = '';
+    applyFilter();
+    stage.parentElement.scrollLeft = 0;
+    input.focus();
+    returnToResults();
+  });
   viewButtons.forEach(function (button) {
     button.addEventListener('click', function () {
-      var view = button.dataset.view || 'balanced';
-      viewButtons.forEach(function (item) { item.classList.toggle('active', item === button); });
-      if (workspace) workspace.dataset.view = view;
+      setView(button.dataset.toolsView);
+      persist(viewKey, workspace.dataset.view);
     });
   });
 
-  if (input) input.addEventListener('input', applyFilter);
-  cards.forEach(function (card) {
-    card.addEventListener('click', function () {
-      var key = card.dataset.toolKey;
-      if (!key) return;
-      var clicks = readClicks();
+  // Launch entries are replaced after ranking, so delegate their events.
+  workspace.addEventListener('click', function (e) {
+    var row = e.target.closest('[data-tool-card]');
+    if (!row) return;
+    var key = row.dataset.toolKey;
+    if (e.target.closest('[data-tool-star]')) {
+      var shortcut = launch.contains(row);
+      if (pins[key]) delete pins[key];
+      else pins[key] = Date.now();
+      persist(pinsKey, pins);
+      syncStars();
+      updateLaunch();
+      applyFilter();
+      if (shortcut) {
+        var next = launch.querySelector('[data-tool-key="' + key + '"] [data-tool-star]');
+        (next || savedButton).focus({ preventScroll: true });
+      } else if (row.hidden) {
+        savedButton.focus();
+      }
+    } else if (e.target.closest('a')) {
       clicks[key] = Number(clicks[key] || 0) + 1;
-      writeClicks(clicks);
-    });
+      persist(clicksKey, clicks);
+      // Do not detach the clicked link before its native navigation runs.
+      if (!launch.contains(row)) updateLaunch();
+    }
   });
-  stars.forEach(function (star) {
-    star.addEventListener('click', function (e) {
-      e.preventDefault();
-      e.stopPropagation();
-      var card = star.closest('[data-tool-card]');
-      if (card) togglePin(card);
-    });
-    star.addEventListener('keydown', function (e) {
-      if (e.key !== 'Enter' && e.key !== ' ') return;
-      e.preventDefault();
-      e.stopPropagation();
-      var card = star.closest('[data-tool-card]');
-      if (card) togglePin(card);
-    });
-  });
-  syncStarStates();
-  applyFilter();
-
-  // Refresh star titles + the summary line when the UI language toggles.
-  window.__liliRefreshToolsLang = function () {
-    syncStarStates();
+  function refresh() {
+    syncStars();
+    updateLaunch();
     applyFilter();
-  };
+  }
+  refresh();
+  if (exactRow) {
+    requestAnimationFrame(function () {
+      if (exactRow && exactRow.isConnected) exactRow.scrollIntoView({ block: 'center' });
+    });
+  }
+  window.__liliRefreshToolsLang = refresh;
+  document.addEventListener('astro:before-swap', function () {
+    if (window.__liliRefreshToolsLang === refresh) delete window.__liliRefreshToolsLang;
+  }, { once: true });
 }
 
 // ===== Search overlay — loads on first interaction =====
@@ -478,6 +509,8 @@ var searchLoaded = false;
 var searchQueue = null;
 
 function loadSearch() {
+  if (document.querySelector('dialog[open], .img-lightbox.open')) return Promise.resolve();
+  setNavOpen(false);
   // Already loaded → just reopen (the module exposes its open fn). Without this,
   // the overlay could only ever be opened once per page load.
   if (searchLoaded) {
@@ -485,10 +518,14 @@ function loadSearch() {
     return Promise.resolve();
   }
   if (searchQueue) return searchQueue;
+  var dialog = document.querySelector('.search-page');
   searchQueue = import('/js/site-search.js').then(function (mod) {
+    if (!dialog || !dialog.isConnected) return;
     mod.initSearch();
     searchLoaded = true;
-  }).catch(function () {});
+  }).catch(function () {
+    if (dialog && dialog.isConnected) searchQueue = null;
+  });
   return searchQueue;
 }
 

@@ -1,4 +1,5 @@
 ---
+import IndexFilter from "../components/IndexFilter.astro";
 import BaseLayout from "../layouts/BaseLayout.astro";
 import "../styles/pages/tags.less";
 import { getPosts, type LoadedPost } from "../lib/posts";
@@ -74,9 +75,7 @@ const allTags = [...byTag.keys()].sort(
   (a, b) => byTag.get(b)!.length - byTag.get(a)!.length,
 );
 const featured = allTags.filter((t) => byTag.get(t)!.length >= 2);
-const avg = (
-  posts.reduce((a, p) => a + p.entry.data.tags.length, 0) / posts.length
-).toFixed(1);
+const singletons = allTags.filter((t) => byTag.get(t)!.length === 1);
 const sizeFor = (n: number) =>
   n >= 8 ? "xl" : n >= 4 ? "lg" : n >= 2 ? "md" : "sm";
 const pad2 = (n: number) => String(n).padStart(2, "0");
@@ -94,8 +93,8 @@ const ymd = (d: Date) => `${d.getFullYear()}.${pad2(d.getMonth() + 1)}.${pad2(d.
         </div>
         <h1><span class="t-zh" data-pagefind-ignore>标签</span><span class="t-en" data-pagefind-ignore>Tags</span></h1>
         <p class="sub">
-          <span class="t-zh" data-pagefind-ignore>这些年写下的东西并不多，但已经能看出一些反复回到的主题。以下按出现频率排列——字号代表频率。</span>
-          <span class="t-en" data-pagefind-ignore>Not that much writing over the years, but recurring themes are already visible. Sorted by frequency below — font size marks frequency.</span>
+          <span class="t-zh" data-pagefind-ignore>标签按文章数量排列。点一个感兴趣的主题，看看这些年写过什么。</span>
+          <span class="t-en" data-pagefind-ignore>Topics are sorted by post count. Pick one to explore the writing behind it.</span>
         </p>
       </div>
       <div class="right">
@@ -103,50 +102,58 @@ const ymd = (d: Date) => `${d.getFullYear()}.${pad2(d.getMonth() + 1)}.${pad2(d.
         <div><span class="t-zh" data-pagefind-ignore>独立标签</span><span class="t-en" data-pagefind-ignore>Unique Tags</span></div>
         <div style="margin-top:10px">· · ·</div>
         <div><span class="t-zh" data-pagefind-ignore>{posts.length} 篇文章</span><span class="t-en" data-pagefind-ignore>{posts.length} Posts</span></div>
-        <div><span class="t-zh" data-pagefind-ignore>平均 {avg} 个标签 / 篇</span><span class="t-en" data-pagefind-ignore>Avg {avg} tags / post</span></div>
       </div>
     </section>
 
-    <section class="tags-overview">
-      <div class="cloud-big">
+    <IndexFilter type="tags" total={allTags.length}>
+      <nav class="cloud-big" data-index-nav aria-label="跳转到标签" data-tt="aria-label" data-tt-aria-label="跳转到标签|Jump to tag">
         {allTags.map((t) => (
-          <a href={`#${encodeURIComponent(t)}`} data-w={sizeFor(byTag.get(t)!.length)}>{t}</a>
+          <a href={`#${encodeURIComponent(t)}`} data-index-jump data-w={sizeFor(byTag.get(t)!.length)}>
+            {t}<sup>{byTag.get(t)!.length}</sup>
+          </a>
         ))}
-      </div>
-      <div class="legend">
-        <p>
-          <span class="t-zh" data-pagefind-ignore>字号越大表示文章数越多。这些是写作期间反复回到的主题——可以视为一份「我在乎什么」的地图。</span>
-          <span class="t-en" data-pagefind-ignore>Bigger type means more posts. These are the themes I keep returning to — a map of “what I care about”.</span>
-        </p>
-        <ul>
-          <li><span class="swatch" style="height:8px"></span><span class="t-zh" data-pagefind-ignore>XL · 8 篇及以上</span><span class="t-en" data-pagefind-ignore>XL · 8+ posts</span></li>
-          <li><span class="swatch" style="height:6px;opacity:.75"></span><span class="t-zh" data-pagefind-ignore>L · 4 - 7 篇</span><span class="t-en" data-pagefind-ignore>L · 4–7 posts</span></li>
-          <li><span class="swatch" style="height:4px;opacity:.55"></span><span class="t-zh" data-pagefind-ignore>M · 2 - 3 篇</span><span class="t-en" data-pagefind-ignore>M · 2–3 posts</span></li>
-          <li><span class="swatch" style="height:2px;opacity:.4"></span><span class="t-zh" data-pagefind-ignore>S · 1 篇</span><span class="t-en" data-pagefind-ignore>S · 1 post</span></li>
-        </ul>
-      </div>
-    </section>
+      </nav>
 
-    {featured.map((t) => (
-      <section class="tag-section" id={encodeURIComponent(t)}>
-        <h2>
-          <span class="pound">#</span>{t}
-          <span class="count"><span class="t-zh" data-pagefind-ignore>{byTag.get(t)!.length} 篇</span><span class="t-en" data-pagefind-ignore>{byTag.get(t)!.length} POSTS</span></span>
-        </h2>
-        {TAG_LEDE[t] && (
-          <p class="lede">
-            <span class="t-zh" data-pagefind-ignore>{TAG_LEDE[t].zh}</span><span class="t-en" data-pagefind-ignore>{TAG_LEDE[t].en}</span>
-          </p>
-        )}
-        <div class="items">
-          {byTag.get(t)!.map((p) => (
-            <a href={p.route.path}>
-              <span class="date">{ymd(p.entry.data.date)}</span>
-              <span class="ttl">{p.entry.data.title}</span>
-            </a>
-          ))}
-        </div>
-      </section>
-    ))}
+      {featured.map((t) => (
+        <section class="tag-section" data-index-term={t} id={encodeURIComponent(t)}>
+          <h2>
+            <span class="pound">#</span>{t}
+            <span class="count"><span class="t-zh" data-pagefind-ignore>{byTag.get(t)!.length} 篇</span><span class="t-en" data-pagefind-ignore>{byTag.get(t)!.length} POSTS</span></span>
+          </h2>
+          {TAG_LEDE[t] && (
+            <p class="lede">
+              <span class="t-zh" data-pagefind-ignore>{TAG_LEDE[t].zh}</span><span class="t-en" data-pagefind-ignore>{TAG_LEDE[t].en}</span>
+            </p>
+          )}
+          <div class="items">
+            {byTag.get(t)!.map((p) => (
+              <a href={p.route.path}>
+                <span class="date">{ymd(p.entry.data.date)}</span>
+                <span class="ttl">{p.entry.data.title}</span>
+              </a>
+            ))}
+          </div>
+        </section>
+      ))}
+      {singletons.length > 0 && (
+        <section class="single-topics" data-index-group>
+          <h2>
+            <span class="t-zh" data-pagefind-ignore>一题一篇</span>
+            <span class="t-en" data-pagefind-ignore>One essay per topic</span>
+          </h2>
+          <div>
+            {singletons.map((tag) => {
+              const post = byTag.get(tag)![0];
+              return (
+                <a data-index-term={tag} id={encodeURIComponent(tag)} href={post.route.path}>
+                  <span>#{tag}</span>
+                  {post.entry.data.title}
+                </a>
+              );
+            })}
+          </div>
+        </section>
+      )}
+    </IndexFilter>
   </div>
 </BaseLayout>

@@ -1,7 +1,7 @@
 ---
 import type { LoadedPost } from "../lib/posts";
 import { excerpt, readingStats } from "../lib/posts";
-import { SITE } from "../consts";
+import T from "../i18n/T.astro";
 import { siteImage } from "../lib/media";
 import { coverImage } from "../lib/footprint-media";
 
@@ -11,53 +11,37 @@ const d = data.date;
 const pad2 = (n: number) => String(n).padStart(2, "0");
 const ymd = `${d.getFullYear()}.${pad2(d.getMonth() + 1)}.${pad2(d.getDate())}`;
 const { minutes, chars } = readingStats(post.entry.body ?? "");
-const pull = data.subtitle || excerpt(post.entry.body ?? "", 60);
+const summary = data.description?.trim() || excerpt(post.entry.body ?? "", 110);
 const coverSrc = siteImage(data.cover) ?? siteImage(data["header-img"]);
 const cover = coverSrc ? coverImage(coverSrc) : undefined;
 ---
 <article class="feature">
-  <div>
+  <div class="feature-copy">
     <div class="meta">
-      <span class="num">01</span>
-      <span class="t-zh" data-pagefind-ignore>本期头条</span><span class="t-en" data-pagefind-ignore>Featured</span>
-      <span>·</span>
-      <span>{data.tags.join(" / ")}</span>
+      <T class="feature-label" zh="最新手稿" en="Latest essay" />
+      <time datetime={ymd.replaceAll(".", "-")}>{ymd}</time>
+      <T zh={`${minutes} 分钟 · 约 ${chars} 字`} en={`${minutes} min · ${chars} characters`} />
     </div>
     <h2><a href={post.route.path}>{data.title}</a></h2>
-    {data.subtitle && <p class="deck">{data.subtitle}</p>}
-    <p class="excerpt">{excerpt(post.entry.body ?? "", 180)}</p>
-    <div class="byline">
-      <span class="author">
-        <img src={SITE.avatarSmall} alt="" width="240" height="240" />
-        <span>{SITE.author}</span>
-      </span>
-      <span class="sep"></span>
-      <span>{ymd}</span>
-      <span class="sep"></span>
-      <span class="t-zh" data-pagefind-ignore>{minutes} 分钟 · 约 {chars} 字</span><span class="t-en" data-pagefind-ignore>{minutes} min · {chars} chars</span>
-    </div>
+    <p class="excerpt">{summary}</p>
+    {data.tags.length > 0 && (
+      <div class="feature-tags">
+        {data.tags.map((tag) => <a href={`/tags/#${encodeURIComponent(tag)}`}>#{tag}</a>)}
+      </div>
+    )}
   </div>
-  <div class="visual">
-    {cover && (
+  {cover && (
+    <a class="feature-art" href={post.route.path} aria-label={data.title} tabindex="-1">
       <img
-        class="feature-cover"
         src={cover.src}
         width={cover.width}
         height={cover.height}
         srcset={cover.srcset}
-        sizes={cover.srcset ? "(max-width: 980px) 100vw, 340px" : undefined}
+        sizes={cover.srcset ? "(max-width: 760px) 100vw, (max-width: 1440px) 38vw, 550px" : undefined}
         alt=""
         loading="eager"
         decoding="async"
       />
-    )}
-    <div class="quote">
-      <div class="body">{pull}</div>
-      <div class="attr t-zh" data-pagefind-ignore>— 本期摘要</div><div class="attr t-en" data-pagefind-ignore>— From this issue</div>
-    </div>
-    <div class="tag-row">
-      <span class="lbl t-zh" data-pagefind-ignore>标签</span><span class="lbl t-en" data-pagefind-ignore>Tagged</span>
-      {data.tags.map((t) => <span>{t}</span>)}
-    </div>
-  </div>
+    </a>
+  )}
 </article>

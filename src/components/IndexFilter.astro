@@ -1,0 +1,111 @@
+---
+import T from "../i18n/T.astro";
+
+interface Props {
+  type: "archive" | "tags";
+  total: number;
+}
+const { type, total } = Astro.props;
+const archive = type === "archive";
+const zh = archive ? "按标题、标签或年份筛选" : "查找标签";
+const en = archive ? "Filter by title, tag or year" : "Find a tag";
+---
+<index-filter>
+  <div class="filter-bar" hidden data-pagefind-ignore>
+    <label>
+      <svg class="icon" aria-hidden="true"><use href="#icon-search" /></svg>
+      <input type="search" placeholder={zh} aria-label={zh} autocomplete="off"
+        data-tt="placeholder,aria-label" data-tt-placeholder={`${zh}|${en}`} data-tt-aria-label={`${zh}|${en}`} />
+    </label>
+    <button type="button" hidden><T zh="清空" en="Clear" /></button>
+    <span class="filter-count" role="status" aria-atomic="true">
+      <strong>{total}</strong> / {total}
+      <T zh={archive ? "篇" : "个标签"} en={archive ? "posts" : "tags"} />
+    </span>
+  </div>
+  <p class="empty" hidden>
+    <T zh="没有匹配结果，试试更短的关键词。" en="No matches. Try a shorter search." />
+  </p>
+  <slot />
+</index-filter>
+
+<style>
+  index-filter { display: block; }
+  index-filter :global([hidden]) { display: none !important; }
+  .filter-bar, label { display: flex; gap: 12px; align-items: center; }
+  .filter-bar { border-bottom: var(--surface-border); padding-block: 10px; color: var(--ink-3); }
+  .filter-bar:focus-within { border-color: var(--accent); }
+  label { min-width: 0; flex: 1; }
+  .icon { flex: none; color: var(--accent); }
+  input {
+    width: 100%; min-width: 0; min-height: 44px; padding: 0;
+    border: 0; outline: 0; font-size: 16px; color: var(--ink); background: transparent;
+  }
+  input:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
+  input::placeholder { color: var(--ink-3); opacity: 1; }
+  input::-webkit-search-cancel-button { display: none; }
+  button { background: transparent; color: var(--accent); border: 0; min-height: 44px; padding: 0 6px; font-size: 14px; }
+  .filter-count { font: 12px/1.6 var(--mono); }
+  .filter-count strong { color: var(--accent); }
+  .empty { margin: 48px 0; text-align: center; color: var(--ink-3); }
+  @media (max-width: 520px) {
+    .filter-bar { flex-wrap: wrap; gap: 4px 8px; }
+    .filter-count { flex-basis: 100%; padding-left: 28px; }
+  }
+</style>
+
+<script>
+  // A new page gets a fresh element on every Astro swap. Bind to its controls only.
+  class IndexFilter extends HTMLElement {
+    connectedCallback() {
+      const bar = this.querySelector<HTMLElement>(".filter-bar")!;
+      if (!bar.hidden) return;
+      const input = bar.querySelector("input")!;
+      const clear = bar.querySelector("button")!;
+      const count = bar.querySelector("strong")!;
+      const empty = this.querySelector<HTMLElement>(".empty")!;
+      const normalize = (value: string) => value.normalize("NFKC").toLowerCase().replace(/#/g, "").trim();
+      const entries = Array.from(this.querySelectorAll<HTMLElement>("[data-index-term]"), (el) => ({
+        el, text: normalize(el.dataset.indexTerm!), key: el.dataset.indexKey || el.id,
+      }));
+      const groups = this.querySelectorAll<HTMLElement>("[data-index-group]");
+      const links = this.querySelectorAll<HTMLAnchorElement>("[data-index-jump]");
+      const nav = this.querySelector<HTMLElement>("[data-index-nav]")!;
+      function apply() {
+        const terms = normalize(input.value).split(/\s+/).filter(Boolean);
+        const matches = new Map<string, number>();
+        let total = 0;
+        for (const { el, text, key } of entries) {
+          el.hidden = !terms.every((term) => text.includes(term));
+          if (el.hidden) continue;
+          matches.set(key, (matches.get(key) ?? 0) + 1);
+          total++;
+        }
+        for (const group of groups) group.hidden = !group.querySelector("[data-index-term]:not([hidden])");
+        for (const link of links) {
+          // IDs on the tags page use the same encoded fragment as the link.
+          const n = matches.get(link.getAttribute("href")!.slice(1)) ?? 0;
+          link.hidden = !n;
+          const annual = link.querySelector<HTMLElement>("[data-year-count]");
+          if (annual) {
+            annual.textContent = String(n);
+            link.style.setProperty("--count", String(n));
+          }
+        }
+        nav.hidden = total === 0;
+        empty.hidden = total > 0;
+        clear.hidden = !input.value;
+        count.textContent = String(total);
+      }
+      clear.addEventListener("click", () => {
+        input.value = "";
+        apply();
+        input.focus();
+      });
+      input.addEventListener("input", apply);
+      bar.hidden = false;
+      apply();
+    }
+  }
+  if (!customElements.get("index-filter")) customElements.define("index-filter", IndexFilter);
+</script>

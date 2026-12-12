@@ -240,17 +240,20 @@ const recommendedPosts = (await getPosts()).slice(0, 8).map((p) => ({
   <!-- Search overlay. `inert` until opened so its fields stay out of the tab
        order / a11y tree while hidden (it is only visually hidden via CSS). -->
   <div class="search-page" role="dialog" aria-modal="true" aria-label="站内搜索" data-tt="aria-label" data-tt-aria-label="站内搜索|Site search" inert data-pagefind-ignore>
-    <div class="search-icon-close-container">
-      <span class="search-icon-close"><svg class="icon"><use href="#icon-chevron-down"></use></svg></span>
-    </div>
-    <div class="search-main container">
-      <div class="row">
-        <div class="col-lg-8 col-lg-offset-2 col-md-10 col-md-offset-1">
-          <input type="text" id="search-input" placeholder="搜索文章..." aria-label="搜索文章" data-tt="placeholder,aria-label" data-tt-placeholder="搜索文章...|Search articles..." data-tt-aria-label="搜索文章|Search articles" />
-          <div id="search-quick" class="search-quick"></div>
-          <div id="search-tags" class="search-tags"></div>
-          <div id="search-results" class="mini-post-list"></div>
-        </div>
+    <div class="search-main">
+      <div class="search-field">
+        <svg class="icon" aria-hidden="true"><use href="#icon-search"></use></svg>
+        <input type="search" id="search-input" autocomplete="off" enterkeyhint="search" aria-controls="search-results"
+          placeholder="搜索文章、作品、工具、技能和足迹" aria-label="站内搜索" data-tt="placeholder,aria-label"
+          data-tt-placeholder="搜索文章、作品、工具、技能和足迹|Search posts, projects, tools, skills and trips" data-tt-aria-label="站内搜索|Site search" />
+        <button type="button" class="search-icon-close" aria-label="关闭搜索" data-tt="aria-label" data-tt-aria-label="关闭搜索|Close search">
+          <svg class="icon" aria-hidden="true"><use href="#icon-x"></use></svg>
+        </button>
+      </div>
+      <div class="search-scroll">
+        <div id="search-quick" class="search-quick"></div>
+        <div id="search-tags" class="search-tags"></div>
+        <div id="search-results" class="mini-post-list"></div>
       </div>
     </div>
   </div>

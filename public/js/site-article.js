@@ -26,27 +26,6 @@ function onScroll(fn) { window._scrollCallbacks.push(fn); }
 // Observes the headings of the current article; disconnected on swap below.
 var tocObserver = null;
 
-// Opens/closes the mobile sheet, looking its elements up per call so it
-// keeps working across client-side navigations (the sheet is re-created).
-function setSheetOpen(open) {
-  var sheet = document.querySelector('.toc-sheet');
-  var fab = document.querySelector('.toc-fab');
-  var backdrop = document.querySelector('.toc-sheet-backdrop');
-  if (!sheet || !fab) return;
-  sheet.classList.toggle('toc-sheet-open', open);
-  sheet.setAttribute('aria-hidden', open ? 'false' : 'true');
-  if (open) sheet.removeAttribute('inert');
-  else sheet.setAttribute('inert', '');
-  fab.setAttribute('aria-expanded', open ? 'true' : 'false');
-  if (backdrop) backdrop.classList.toggle('open', open);
-}
-
-// Escape closes the sheet. Bound once at script level: site-article.js keeps
-// running across client-side navigations and initTOC() runs again after each.
-document.addEventListener('keydown', function (e) {
-  if (e.key === 'Escape' && document.querySelector('.toc-sheet.toc-sheet-open')) setSheetOpen(false);
-});
-
 function initTOC() {
   var desktopNav = document.querySelector('.article-body > .toc');
   var sheet = document.querySelector('.toc-sheet');
@@ -103,41 +82,38 @@ function initTOC() {
       var link = group.el.querySelector('a');
       if (!link) return;
 
-      group.children.forEach(function (c) { c.style.display = 'none'; });
-      group.el.classList.add('toc-collapsed');
+      group.children.forEach(function (c) { c.hidden = true; });
 
-      var toggle = document.createElement('span');
+      var toggle = document.createElement('button');
       toggle.className = 'toc-toggle';
       toggle.textContent = '+';
-      toggle.setAttribute('role', 'button');
+      toggle.type = 'button';
+      toggle.setAttribute('aria-expanded', 'false');
       toggle.setAttribute('aria-label', T('expandSubheads'));
       link.parentNode.insertBefore(toggle, link.nextSibling);
 
       toggle.addEventListener('click', function (e) {
         e.preventDefault();
         e.stopPropagation();
-        var collapsed = group.el.classList.contains('toc-collapsed');
-        group.children.forEach(function (c) { c.style.display = collapsed ? '' : 'none'; });
-        group.el.classList.toggle('toc-collapsed', !collapsed);
-        group.el.classList.toggle('toc-expanded', collapsed);
-        toggle.textContent = collapsed ? '−' : '+';
+        var expand = toggle.getAttribute('aria-expanded') === 'false';
+        group.children.forEach(function (c) { c.hidden = !expand; });
+        toggle.setAttribute('aria-expanded', String(expand));
+        toggle.setAttribute('aria-label', T(expand ? 'collapseSubheads' : 'expandSubheads'));
+        toggle.textContent = expand ? '−' : '+';
       });
     });
   }
 
   // ── Mobile: FAB → bottom sheet ───────────────────────────────
   if (fab && sheet) {
-    var backdrop = document.createElement('div');
-    backdrop.className = 'toc-sheet-backdrop';
-    sheet.parentNode.insertBefore(backdrop, sheet);
-
-    setSheetOpen(false);
-    fab.addEventListener('click', function () { setSheetOpen(true); });
-    backdrop.addEventListener('click', function () { setSheetOpen(false); });
-    sheet.querySelector('.toc-sheet-close').addEventListener('click', function () { setSheetOpen(false); });
-
-    sheet.querySelectorAll('a').forEach(function (a) {
-      a.addEventListener('click', function () { setSheetOpen(false); });
+    fab.addEventListener('click', function () {
+      sheet.showModal();
+      fab.setAttribute('aria-expanded', 'true');
+    });
+    sheet.addEventListener('close', function () { fab.setAttribute('aria-expanded', 'false'); });
+    sheet.addEventListener('click', function (e) {
+      if (e.target.closest('a, .toc-sheet-close') ||
+          (e.target === sheet && e.clientY < sheet.getBoundingClientRect().top)) sheet.close();
     });
   }
 }
@@ -335,7 +311,7 @@ document.addEventListener('lang-change', function () {
     btn.setAttribute('title', T('copy'));
   });
   document.querySelectorAll('.toc-toggle').forEach(function (el) {
-    el.setAttribute('aria-label', T('expandSubheads'));
+    el.setAttribute('aria-label', T(el.getAttribute('aria-expanded') === 'true' ? 'collapseSubheads' : 'expandSubheads'));
   });
   document.querySelectorAll('.heading-anchor').forEach(function (a) {
     a.setAttribute('aria-label', T('copySectionLink'));

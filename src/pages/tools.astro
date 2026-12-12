@@ -1,25 +1,20 @@
 ---
 import BaseLayout from "../layouts/BaseLayout.astro";
 import ToolStar from "../components/ToolStar.astro";
+import T from "../i18n/T.astro";
 import "../styles/pages/tools.less";
 import { TOOL_STAGES, TOOLS } from "../data/tools";
 
-const defaultPinnedTools = TOOLS.filter((tool) => tool.pinned);
-const pinnedLimit = 9;
 const categories = TOOL_STAGES.map((stage) => ({
   ...stage,
   tools: TOOLS.filter((tool) => tool.stage === stage.name),
 }));
-const tagCount = new Set(TOOLS.flatMap((tool) => tool.tags)).size;
-const pad2 = (n: number) => String(n).padStart(2, "0");
 const logoUrl = (url: string) => {
   const domain = new URL(url).hostname.replace(/^www\./, "");
   return `https://www.google.com/s2/favicons?domain=${domain}&sz=64`;
 };
-const initialOf = (title: string) => title.trim().slice(0, 1).toUpperCase();
+// Keep keys stable for existing favorites, usage history and stage links.
 const keyOf = (title: string) => title.toLowerCase().replace(/[^a-z0-9\u4e00-\u9fa5]+/g, "-").replace(/^-|-$/g, "");
-const stageId = (stage: string) => `stage-${keyOf(stage)}`;
-const stageEnOf = (stage: string) => TOOL_STAGES.find((s) => s.name === stage)?.english ?? stage;
 ---
 <BaseLayout
   active="tools"
@@ -27,178 +22,92 @@ const stageEnOf = (stage: string) => TOOL_STAGES.find((s) => s.name === stage)?.
   description="面向一人公司和小团队的软件研发全流程工具栈：机会洞察、产品设计、研发实现、测试交付、增长内容、运营财务与知识协作。"
   bodyClass="tools-page"
 >
-  <div class="article-shell">
-    <section class="page-head tools-head">
+  <div class="article-shell" data-tools-workspace data-view="balanced">
+    <header class="tools-head">
       <div>
-        <div class="kicker">
-          <span class="dot"></span>
-          <span><span class="t-zh" data-pagefind-ignore>工具导航</span><span class="t-en" data-pagefind-ignore>OPC Stack</span></span>
-          <span class="rule"></span>
-          <span><span class="t-zh" data-pagefind-ignore>一人公司</span><span class="t-en" data-pagefind-ignore>One-Person Company</span></span>
-        </div>
-        <h1><span class="t-zh" data-pagefind-ignore>一人公司，<br />也要有完整工具栈。</span><span class="t-en" data-pagefind-ignore>A one-person company,<br />still deserves a full tool stack.</span></h1>
-        <p class="sub">
-          <span class="t-zh" data-pagefind-ignore>这里不是普通收藏夹，而是我按软件研发与独立业务的真实流程整理的工作台：从机会洞察、产品设计、研发实现，到测试交付、内容增长、运营财务和知识协作。</span>
-          <span class="t-en" data-pagefind-ignore>Not a plain bookmark folder, but a workbench organized by the real flow of software R&D and an indie business: from opportunity discovery, product design and building, to shipping, growth, operations and knowledge.</span>
-        </p>
+        <div class="tools-kicker"><T zh="独立开发" en="Indie development" /> <span aria-hidden="true">/</span> {categories.length} <T zh="个工作阶段" en="stages" /></div>
+        <h1><T zh="我的工具箱" en="My toolbox" /></h1>
       </div>
-      <div class="right">
-        <div class="big">{TOOLS.length}</div>
-        <div><span class="t-zh" data-pagefind-ignore>工具总数</span><span class="t-en" data-pagefind-ignore>Total Tools</span></div>
-        <div style="margin-top:10px">Tool x Thinking x Workflow</div>
-        <div><span class="t-zh" data-pagefind-ignore>{TOOL_STAGES.length} 个阶段</span><span class="t-en" data-pagefind-ignore>{TOOL_STAGES.length} Stages</span></div>
-        <div><span class="t-zh" data-pagefind-ignore>{defaultPinnedTools.length} 个默认置顶</span><span class="t-en" data-pagefind-ignore>{defaultPinnedTools.length} Default Pinned</span></div>
-      </div>
-    </section>
+      <p><T zh="从找需求到上线，这是我做产品时常用的工具。点亮星标，把常用的放在最前面。" en="The tools I use from research to release. Star your favorites to keep them up front." /></p>
+    </header>
 
-    <div class="tools-strip">
-      <div><span class="label"><span class="t-zh" data-pagefind-ignore>主线</span><span class="t-en" data-pagefind-ignore>Focus</span></span><span class="value"><span class="t-zh" data-pagefind-ignore>超级个体 · 软件研发</span><span class="t-en" data-pagefind-ignore>Super-individual · Software R&D</span></span></div>
-      <div><span class="label"><span class="t-zh" data-pagefind-ignore>流程</span><span class="t-en" data-pagefind-ignore>Flow</span></span><span class="value">Discover / Design / Build / Ship / Grow / Operate</span></div>
-      <div><span class="label"><span class="t-zh" data-pagefind-ignore>工具标签</span><span class="t-en" data-pagefind-ignore>Tool Tags</span></span><span class="value"><span class="t-zh" data-pagefind-ignore>{tagCount} 个标签</span><span class="t-en" data-pagefind-ignore>{tagCount} Tags</span></span></div>
-      <div><span class="label"><span class="t-zh" data-pagefind-ignore>理念</span><span class="t-en" data-pagefind-ignore>Philosophy</span></span><span class="value"><span class="t-zh" data-pagefind-ignore>降本增效，专注创造</span><span class="t-en" data-pagefind-ignore>Lower costs, focus on creating</span></span></div>
-    </div>
-
-    <section class="tools-workbench" data-pagefind-ignore>
-      <div class="workbench-lead">
-        <span class="label">Workbench</span>
-        <h2><span class="t-zh" data-pagefind-ignore>从想法到上线，一屏调度。</span><span class="t-en" data-pagefind-ignore>From idea to launch, on one screen.</span></h2>
-        <p><span class="t-zh" data-pagefind-ignore>把工具按真实工作流摆放：先判断机会，再做设计和研发，最后交付、增长、运营和沉淀。</span><span class="t-en" data-pagefind-ignore>Tools laid out by the real workflow: judge the opportunity first, then design and build, then ship, grow, operate and archive.</span></p>
-      </div>
-      <div class="workbench-metrics">
-        <div><span>{TOOLS.length}</span><small><span class="t-zh" data-pagefind-ignore>工具总数</span><span class="t-en" data-pagefind-ignore>Total Tools</span></small></div>
-        <div><span>{TOOL_STAGES.length}</span><small><span class="t-zh" data-pagefind-ignore>工作流阶段</span><span class="t-en" data-pagefind-ignore>Workflow Stages</span></small></div>
-        <div><span>{defaultPinnedTools.length}</span><small><span class="t-zh" data-pagefind-ignore>置顶入口</span><span class="t-en" data-pagefind-ignore>Pinned Entries</span></small></div>
-      </div>
-    </section>
-
-    <nav class="stage-rail" aria-label="工作流阶段" data-tt="aria-label" data-tt-aria-label="工作流阶段|Workflow stages">
-      <button type="button" class="active" data-filter="all">
-        <span><span class="t-zh" data-pagefind-ignore>全部</span><span class="t-en" data-pagefind-ignore>All</span></span>
-        <strong><span class="t-zh" data-pagefind-ignore>全部工具</span><span class="t-en" data-pagefind-ignore>All Tools</span></strong>
-        <em>{TOOLS.length}</em>
-      </button>
-      {categories.map((stage, index) => (
-        <button type="button" data-filter={stage.name} data-stage-target={`#${stageId(stage.name)}`}>
-          <span><span class="t-zh" data-pagefind-ignore>{pad2(index + 1)}</span><span class="t-en" data-pagefind-ignore>{pad2(index + 1)} · {stage.english}</span></span>
-          <strong><span class="t-zh" data-pagefind-ignore>{stage.name}</span><span class="t-en" data-pagefind-ignore>{stage.english}</span></strong>
-          <em>{stage.tools.length}</em>
+    <div class="tools-console" data-pagefind-ignore hidden>
+      <div class="tools-actions">
+        <label class="tools-search">
+          <svg class="icon" aria-hidden="true"><use href="#icon-search"></use></svg>
+          <input id="tools-search-input" type="search" autocomplete="off" enterkeyhint="search"
+            aria-label="搜索工具" aria-controls="tools-directory" placeholder="搜索工具、用途或标签"
+            data-tt="placeholder,aria-label" data-tt-placeholder="搜索工具、用途或标签|Search tools, uses or tags"
+            data-tt-aria-label="搜索工具|Search tools" />
+        </label>
+        <button type="button" class="tools-saved" data-tools-saved aria-pressed="false">
+          <span aria-hidden="true">★</span> <T zh="只看收藏" en="Favorites" /> <span data-saved-count>0</span>
         </button>
-      ))}
-    </nav>
-
-    <section class="tools-console" data-pagefind-ignore>
-      <div class="tools-search">
-        <label for="tools-search-input"><span class="t-zh" data-pagefind-ignore>搜索工具栈</span><span class="t-en" data-pagefind-ignore>Search Stack</span></label>
-        <input id="tools-search-input" type="search" placeholder="搜索工具、用途、阶段或标签..." autocomplete="off" data-tt="placeholder" data-tt-placeholder="搜索工具、用途、阶段或标签...|Search tools, uses, stages or tags..." />
-      </div>
-      <div class="tools-console-side">
-        <div class="tools-view-toggle" aria-label="工具视图" data-tt="aria-label" data-tt-aria-label="工具视图|Tool view">
-          <button type="button" class="active" data-view="balanced"><span class="t-zh" data-pagefind-ignore>标准</span><span class="t-en" data-pagefind-ignore>Balanced</span></button>
-          <button type="button" data-view="compact"><span class="t-zh" data-pagefind-ignore>紧凑</span><span class="t-en" data-pagefind-ignore>Compact</span></button>
+        <div class="tools-view-toggle" role="group" aria-label="列表密度" data-tt="aria-label" data-tt-aria-label="列表密度|List density">
+          <button type="button" data-tools-view="balanced" aria-pressed="true"><T zh="标准" en="Standard" /></button>
+          <button type="button" data-tools-view="compact" aria-pressed="false"><T zh="紧凑" en="Compact" /></button>
         </div>
-        <p class="tools-result" data-tools-summary><span class="t-zh" data-pagefind-ignore>{TOOLS.length} 个工具就绪</span><span class="t-en" data-pagefind-ignore>{TOOLS.length} tools ready</span></p>
       </div>
+      <div class="stage-rail" role="group" aria-label="工作阶段" data-tt="aria-label" data-tt-aria-label="工作阶段|Workflow stage">
+        <button type="button" data-filter="all" aria-pressed="true">
+          <T zh="全部" en="All" /><span class="total">{TOOLS.length}</span>
+        </button>
+        {categories.map((stage) => (
+          <button type="button" data-filter={stage.name} aria-pressed="false">
+            <T zh={stage.name} en={stage.english} /><span class="total">{stage.tools.length}</span>
+          </button>
+        ))}
+      </div>
+    </div>
+
+    <section class="tools-pinned" data-pinned-section hidden>
+      <header>
+        <h2><T zh="快捷启动" en="Quick launch" /></h2>
+        <span><T zh="收藏优先，其余按使用频率排列" en="Favorites first, then most used" /></span>
+      </header>
+      <div class="tool-card-grid" data-tools-launch></div>
     </section>
 
-    <div class="tools-workspace" data-tools-workspace data-view="balanced">
-      <section class="tools-pinned" data-pinned-section>
-        <header class="section-head">
-          <h3><span class="t-zh" data-pagefind-ignore>快捷启动</span><span class="t-en" data-pagefind-ignore>Quick Launch</span></h3>
-          <span class="latin">Launchpad</span>
-          <span class="count"><span class="t-zh" data-pagefind-ignore><em>{pinnedLimit}</em> 个入口 · 星标置顶 · 点击自动排序</span><span class="t-en" data-pagefind-ignore><em>{pinnedLimit}</em> entries · star to pin · click to sort</span></span>
-        </header>
-        <div class="tool-card-grid">
-          {TOOLS.map((tool, index) => (
-            <a
-              class="tool-card"
-              href={tool.url}
-              target="_blank"
-              rel="noreferrer"
-              data-tool-card
-              data-tool-kind="pinned"
-              data-pinned-card
-              data-stage={tool.stage}
-              data-tool-key={keyOf(tool.title)}
-              data-default-pinned={tool.pinned ? "true" : "false"}
-              data-default-rank={index}
-              data-search={`${tool.title} ${tool.description} ${tool.stage} ${tool.role} ${tool.tags.join(" ")}`.toLowerCase()}
-              data-tags={tool.tags.join("|").toLowerCase()}
-            >
-              <div class="tool-card-top">
-                <span class="tool-logo" aria-hidden="true">
-                  <span>{initialOf(tool.title)}</span>
-                  <img src={logoUrl(tool.url)} alt="" loading="lazy" onerror="this.style.display='none'" />
-                </span>
-                <span class="tool-card-top-side">
-                  <span class="tool-card-stage"><span class="t-zh" data-pagefind-ignore>{tool.stage}</span><span class="t-en" data-pagefind-ignore>{stageEnOf(tool.stage)}</span></span>
-                  <ToolStar />
-                </span>
-              </div>
-              <h2>{tool.title}</h2>
-              <p><span class="t-zh" data-pagefind-ignore>{tool.description}</span><span class="t-en" data-pagefind-ignore>{tool.descriptionEn ?? tool.description}</span></p>
-              <div class="tool-card-tags">
-                {tool.tags.slice(0, 3).map((tag) => <span>{tag}</span>)}
-              </div>
-              <div class="tool-card-foot">
-                <span><span class="t-zh" data-pagefind-ignore>{tool.role}</span><span class="t-en" data-pagefind-ignore>{tool.roleEn ?? tool.role}</span></span>
-                <span>OPEN</span>
-              </div>
-            </a>
-          ))}
-        </div>
-      </section>
-
-      <section class="tools-flow">
-        <header class="section-head">
-          <h3><span class="t-zh" data-pagefind-ignore>流程索引</span><span class="t-en" data-pagefind-ignore>Workflow</span></h3>
-          <span class="latin">Workflow Index</span>
-          <span class="count"><span class="t-zh" data-pagefind-ignore><em>{TOOL_STAGES.length}</em> 个阶段</span><span class="t-en" data-pagefind-ignore><em>{TOOL_STAGES.length}</em> Stages</span></span>
-        </header>
-
-        {categories.map((category, stageIndex) => (
-          <section class="tool-stage" id={stageId(category.name)} data-stage-section={category.name}>
-            <div class="tool-stage-head">
-              <span class="num">{pad2(stageIndex + 1)}</span>
-              <div>
-                <h2><span class="t-zh" data-pagefind-ignore>{category.name}</span><span class="t-en" data-pagefind-ignore>{category.english}</span></h2>
-                <p><span class="t-zh" data-pagefind-ignore>{category.summary}</span><span class="t-en" data-pagefind-ignore>{category.summaryEn ?? category.summary}</span></p>
-              </div>
-              <span class="stage-count"><span class="t-zh" data-pagefind-ignore>{category.tools.length} 个工具</span><span class="t-en" data-pagefind-ignore>{category.tools.length} Tools</span></span>
-              <span class="english">{category.english}</span>
-            </div>
-            <div class="tool-table">
-              {category.tools.map((tool, toolIndex) => (
-                <a
-                  class="tool-row"
-                  href={tool.url}
-                  target="_blank"
-                  rel="noreferrer"
-                  data-tool-card
-                  data-tool-kind="row"
-                  data-stage={tool.stage}
-                  data-tool-key={keyOf(tool.title)}
-                  data-search={`${tool.title} ${tool.description} ${tool.stage} ${tool.role} ${tool.tags.join(" ")}`.toLowerCase()}
-                  data-tags={tool.tags.join("|").toLowerCase()}
-                >
-                  <span class="num">{pad2(toolIndex + 1)}</span>
-                  <span class="tool-logo tool-logo-sm" aria-hidden="true">
-                    <span>{initialOf(tool.title)}</span>
-                    <img src={logoUrl(tool.url)} alt="" loading="lazy" onerror="this.style.display='none'" />
+    <section class="tools-flow" id="tools-directory">
+      <header>
+        <h2><T zh="工具目录" en="Tool directory" /></h2>
+        <span role="status" data-tools-summary></span>
+        <button type="button" hidden data-tools-reset><T zh="清除筛选" en="Clear filters" /></button>
+      </header>
+      <div class="tools-empty" hidden data-tools-empty>
+        <p data-no-favorites><T zh="还没有收藏。点工具右侧的星标，就能在这里找到它。" en="No favorites yet. Select the star beside a tool to save it here." /></p>
+        <p data-no-results><T zh="没有匹配的工具，试试其他关键词或工作阶段。" en="No tools match. Try another keyword or stage." /></p>
+      </div>
+      {categories.map((category, index) => (
+        <section class="tool-stage" id={`stage-${keyOf(category.name)}`} data-stage-section={category.name}>
+          <header class="tool-stage-head">
+            <span class="num">{String(index + 1).padStart(2, "0")}</span>
+            <h3><T zh={category.name} en={category.english} /></h3>
+            <p><T zh={category.summary} en={category.summaryEn ?? category.summary} /></p>
+          </header>
+          <div class="tool-table">
+            {category.tools.map((tool) => (
+              <div class="tool-row" data-tool-card data-stage={tool.stage} data-tool-key={keyOf(tool.title)}
+                data-default-pinned={tool.pinned ? "true" : "false"}
+                data-search={[tool.title, tool.description, tool.descriptionEn, tool.stage, category.english, tool.role, tool.roleEn, ...tool.tags].join(" ").toLowerCase()}>
+                <a href={tool.url} target="_blank" rel="noopener noreferrer">
+                  <span class="tool-logo" aria-hidden="true">
+                    {tool.title.trim().slice(0, 1).toUpperCase()}
+                    <img src={logoUrl(tool.url)} alt="" loading="lazy" width="24" height="24" onerror="this.style.display='none'" />
                   </span>
-                  <span class="main">
+                  <span class="tool-info">
                     <strong>{tool.title}</strong>
-                    <small><span class="t-zh" data-pagefind-ignore>{tool.description}</span><span class="t-en" data-pagefind-ignore>{tool.descriptionEn ?? tool.description}</span></small>
+                    <small><T zh={tool.description} en={tool.descriptionEn ?? tool.description} /></small>
                   </span>
-                  <span class="role"><span class="t-zh" data-pagefind-ignore>{tool.role}</span><span class="t-en" data-pagefind-ignore>{tool.roleEn ?? tool.role}</span></span>
-                  <span class="tags">{tool.tags.slice(0, 3).join(" / ")}</span>
-                  <ToolStar />
+                  <span class="tool-role"><T zh={tool.role} en={tool.roleEn ?? tool.role} /></span>
+                  <span class="tool-tags">{tool.tags.slice(0, 3).join(" / ")}</span>
                 </a>
-              ))}
-            </div>
-          </section>
-        ))}
-        <p class="tools-empty" hidden data-tools-empty><span class="t-zh" data-pagefind-ignore>没有匹配到工具。换个关键词，或者先把它加入这套 Stack。</span><span class="t-en" data-pagefind-ignore>No tools matched. Try another keyword, or add it to the stack first.</span></p>
-      </section>
-    </div>
+                <ToolStar />
+              </div>
+            ))}
+          </div>
+        </section>
+      ))}
+    </section>
   </div>
 </BaseLayout>

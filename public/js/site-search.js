@@ -12,6 +12,16 @@ export function initSearch() {
   var searchClose = document.querySelector('.search-icon-close');
   if (!searchInput || !resultsContainer || !searchPage) return;
 
+  // Each Astro swap replaces the dialog. Drop its document listeners and
+  // outstanding input debounce before the next page initializes search.
+  var lifecycle = new AbortController();
+  document.addEventListener('astro:before-swap', function () {
+    lifecycle.abort();
+    clearTimeout(timer);
+    seq++;
+    delete window.__liliOpenSearch;
+  }, { once: true });
+
   var pagefind = null;
   var loading = null;
   var seq = 0;
@@ -33,7 +43,7 @@ export function initSearch() {
     var url = new URL(window.location.href);
     if (query) url.searchParams.set('q', query);
     else url.searchParams.delete('q');
-    window.history.replaceState(null, '', url.pathname + url.search + url.hash);
+    window.history.replaceState(window.history.state, '', url.pathname + url.search + url.hash);
   }
 
   function escapeHtml(value) {
@@ -79,7 +89,8 @@ export function initSearch() {
     var body = normalizedText(excerpt || '');
     var score = Math.max(0, 50 - originalIndex);
 
-    if (exact && title.indexOf(exact) !== -1) score += 140;
+    if (exact && title === exact) score += 250;
+    else if (exact && title.indexOf(exact) !== -1) score += 140;
     if (exact && tags.indexOf(exact) !== -1) score += 90;
     if (exact && search.indexOf(exact) !== -1) score += 45;
 
@@ -103,6 +114,9 @@ export function initSearch() {
       loading = import('/pagefind/pagefind.js').then(function (mod) {
         pagefind = mod;
         return pagefind;
+      }).catch(function (error) {
+        loading = null;
+        throw error;
       });
     }
     return loading;
@@ -216,6 +230,7 @@ export function initSearch() {
   }
 
   function renderTagChips(filters) {
+    if (lifecycle.signal.aborted) return;
     var tagContainer = document.getElementById('search-tags');
     if (!tagContainer) return;
     if (!filters || !filters.tag) {
@@ -230,7 +245,7 @@ export function initSearch() {
       var isActive = activeTags.indexOf(tag) !== -1;
       var count = filters.tag[tag];
       return '<button class="search-tag-chip' + (isActive ? ' active' : '') +
-        '" data-tag="' + escapeHtml(tag) + '">' +
+        '" aria-pressed="' + isActive + '" data-tag="' + escapeHtml(tag) + '">' +
         escapeHtml(tag) + ' <span class="tag-count">' + count + '</span></button>';
     }).join('');
     tagContainer.querySelectorAll('.search-tag-chip').forEach(function (btn) {
@@ -239,7 +254,8 @@ export function initSearch() {
         var idx = activeTags.indexOf(tag);
         if (idx === -1) activeTags.push(tag);
         else activeTags.splice(idx, 1);
-        renderTagChips(availableFilters);
+        btn.classList.toggle('active', idx === -1);
+        btn.setAttribute('aria-pressed', String(idx === -1));
         runSearch();
       });
     });
@@ -279,6 +295,7 @@ export function initSearch() {
 
   // ── Core search ───────────────────────────────────────────────
   function runSearch() {
+    resultsContainer.parentElement.scrollTop = 0;
     var query = searchInput.value.trim();
     var current = ++seq;
     syncSearchQuery(query);
@@ -288,27 +305,26 @@ export function initSearch() {
     }
 
     renderLoading();
+    var catalogPromise = loadCatalog();
     loadPagefind().then(function (pf) {
       var options = {};
       if (activeTags.length) {
         options.filters = { tag: activeTags };
       }
       return pf.search(query || null, options);
+    }).catch(function () {
+      // Metadata search is still useful without the full-text index.
+      return { results: [], catalogOnly: true };
     }).then(function (search) {
       if (current !== seq) return;
       var results = (search.results || []).slice(0, 50);
-      // pagefind 只索引文章页；足迹/行程等目录条目在正文索引为空时仍要兜底展示
-      if (!results.length && !query) {
-        renderEmpty();
-        return;
-      }
       return Promise.all([
         Promise.all(results.map(function (r, i) {
           return r.data().then(function (item) {
             return { item: item, pagefindRank: i };
           });
         })),
-        loadCatalog()
+        catalogPromise
       ]).then(function (loaded) {
         if (current !== seq) return;
         var loadedItems = loaded[0];
@@ -324,14 +340,16 @@ export function initSearch() {
         });
 
         // Blend in catalog-only matches for tag aliases and metadata phrases.
-        if (query) {
+        if (query || activeTags.length) {
+          var terms = searchTerms(query);
           catalogItems.forEach(function (meta, i) {
             var normalized = normalizeUrl(meta.url);
             if (byUrl[normalized]) return;
-            var score = scoreSearchItem(meta, query, '', 500 + i);
-            if (score > 0 && searchTerms(query).some(function (term) {
-              return normalizedText(meta.search).indexOf(term) !== -1;
-            })) {
+            if (activeTags.length && !activeTags.some(function (tag) {
+              return (meta.tags || []).includes(tag);
+            })) return;
+            var text = normalizedText(meta.search);
+            if (terms.every(function (term) { return text.includes(term); })) {
               var fallback = {
                 item: { url: meta.url, meta: { title: meta.title }, excerpt: '' },
                 meta: meta,
@@ -344,7 +362,8 @@ export function initSearch() {
         }
 
         if (!merged.length) {
-          renderEmpty();
+          if (search.catalogOnly && !catalogItems.length) renderError();
+          else renderEmpty();
           return;
         }
 
@@ -358,7 +377,8 @@ export function initSearch() {
           return bScore - aScore;
         });
 
-        resultsContainer.innerHTML = merged.slice(0, 50).map(function (entry) {
+        var notice = search.catalogOnly ? '<div class="search-note">' + T('catalogOnly') + '</div>' : '';
+        resultsContainer.innerHTML = notice + merged.slice(0, 50).map(function (entry) {
           var item = entry.item;
           var meta = entry.meta || {};
           var rawTitle = (item.meta && item.meta.title) ? item.meta.title : item.url;
@@ -417,6 +437,7 @@ export function initSearch() {
     searchPage.classList.add('search-active');
     document.body.classList.add('no-scroll');
     searchInput.focus();
+    resultsContainer.parentElement.scrollTop = 0;
     renderQuickSearches();
     loadTagFilters();
     if (!searchInput.value.trim() && !activeTags.length) renderRecommended();
@@ -424,6 +445,8 @@ export function initSearch() {
   }
 
   function close() {
+    clearTimeout(timer);
+    seq++;
     searchPage.classList.remove('search-active');
     document.body.classList.remove('no-scroll');
     searchPage.setAttribute('inert', '');
@@ -450,14 +473,14 @@ export function initSearch() {
     if (!searchPage.classList.contains('search-active')) return;
     if (!searchInput.value.trim() && !activeTags.length) renderRecommended();
     else runSearch();
-  });
+  }, { signal: lifecycle.signal });
 
   // Escape closes overlay
   document.addEventListener('keydown', function (e) {
     if (e.key === 'Escape' && searchPage.classList.contains('search-active')) {
       close();
     }
-  });
+  }, { signal: lifecycle.signal });
 
   // Open now (search was triggered by user action before module loaded).
   // Preserve a query from a shared /?q= link before opening the overlay.

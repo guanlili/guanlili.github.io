@@ -31,10 +31,10 @@ const pad2 = (n: number) => String(n).padStart(2, "0");
           )}
           <Title><a href={p.route.path}>{p.entry.data.title}</a></Title>
           {p.entry.data.subtitle && <p class="dek">{p.entry.data.subtitle}</p>}
-          <p class="preview">{excerpt(p.entry.body ?? "")}</p>
+          <p class="preview">{p.entry.data.description?.trim() || excerpt(p.entry.body ?? "")}</p>
         </div>
         <div class="right">
-          <span class="date">{ymd}</span>
+          <time class="date" datetime={ymd.replaceAll(".", "-")}>{ymd}</time>
           <span class="reading">
             <span class="t-zh" data-pagefind-ignore>{minutes} 分钟</span><span class="t-en" data-pagefind-ignore>{minutes} min</span>
             <span class="bar"><i style={`width:${fill * 100}%`}></i></span>

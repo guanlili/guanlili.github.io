@@ -1,4 +1,5 @@
 ---
+import T from "../i18n/T.astro";
 import BaseLayout from "../layouts/BaseLayout.astro";
 import "../styles/pages/about.less";
 import { SITE, SECONDARY_PLATFORMS } from "../consts";
@@ -9,107 +10,132 @@ const posts = await getPosts();
 const tagCount = new Set(posts.flatMap((p) => p.entry.data.tags)).size;
 const years = new Date().getFullYear() - SITE.since;
 const host = new URL(SITE.url).host;
+
+// A personal selection spanning engineering, product design and applied AI.
+const selected = [
+  {
+    slug: "ai-pr-review",
+    title: "ai-pr-review",
+    titleEn: "ai-pr-review",
+    zh: "提交 PR 后，三个模型独立审查代码，第四个模型合并意见、去掉重复项。",
+    en: "Three models review each pull request independently. A fourth combines the feedback and removes duplicates.",
+  },
+  {
+    slug: "ai-hot-pot",
+    title: "AI 人生火锅",
+    titleEn: "AI Hot Pot",
+    zh: "在黑客松上做了一次小实验。你只管选火锅食材，AI 根据你的选择写一份性格报告。",
+    en: "A hackathon experiment that turns your choice of hot pot ingredients into a personality portrait.",
+  },
+  {
+    slug: "ai-video-platform",
+    title: "AI 视频生成平台",
+    titleEn: "AI video platform",
+    zh: "把 ComfyUI 工作流搬到网页上，让团队成员也能用模板生成和管理视频素材。",
+    en: "A web app that lets teammates generate and manage video clips with reusable ComfyUI templates.",
+  },
+];
 ---
-<BaseLayout active="about" title="About" description="他单纯只想把日子过得不浪费">
+<BaseLayout active="about" title="关于李梨" description={SITE.bio}>
   <div class="article-shell">
-    <section class="page-head">
-      <div>
-        <div class="kicker">
-          <span class="dot"></span>
-          <span><span class="t-zh" data-pagefind-ignore>关于此人</span><span class="t-en" data-pagefind-ignore>About</span></span>
-          <span class="rule"></span>
-          <span><span class="t-zh" data-pagefind-ignore>第一人称</span><span class="t-en" data-pagefind-ignore>First person</span></span>
+    <header class="about-intro">
+      <div class="profile-identity">
+        <div class="profile-kicker">
+          <T zh="关于我" en="About me" />
+          <T zh="北京" en="Beijing" />
+          <span>Since {SITE.since}</span>
         </div>
-        <h1><span class="t-zh" data-pagefind-ignore>关于我，<br />{SITE.author} ({SITE.handle})</span><span class="t-en" data-pagefind-ignore>About me,<br />{SITE.author} ({SITE.handle})</span></h1>
-        <p class="sub">
-          <span class="t-zh" data-pagefind-ignore>{SITE.author}，{SITE.bio}<br />{SITE.epigraphZh}</span>
-          <span class="t-en" data-pagefind-ignore>{SITE.author}, {SITE.bioEn}<br />{SITE.epigraph}</span>
-        </p>
+        <h1>{SITE.author} <small>@{SITE.handle}</small></h1>
       </div>
-      <div class="right">
-        <div class="big">{years}</div>
-        <div><span class="t-zh" data-pagefind-ignore>写作年数</span><span class="t-en" data-pagefind-ignore>Years Writing</span></div>
-        <div style="margin-top:10px">· · ·</div>
-        <div><span class="t-zh" data-pagefind-ignore>北京</span><span class="t-en" data-pagefind-ignore>Beijing</span></div>
-        <div><span class="t-zh" data-pagefind-ignore>始于 MMXVII</span><span class="t-en" data-pagefind-ignore>est. MMXVII</span></div>
+      <figure class="profile-portrait">
+        <img
+          src={SITE.avatarMedium}
+          srcset={`${SITE.avatarSmall} 240w, ${SITE.avatarMedium} 600w, ${SITE.avatarLarge} 800w, ${SITE.avatar} 1200w`}
+          sizes="(max-width: 760px) 25vw, (max-width: 1200px) 30vw, 350px"
+          width="600"
+          height="600"
+          fetchpriority="high"
+          alt={SITE.author}
+        />
+        <figcaption>
+          <span>Li Li</span>
+          <T zh={SITE.epigraphZh} en={SITE.epigraph} />
+        </figcaption>
+      </figure>
+      <div class="profile-copy">
+        <p><T zh={SITE.bio} en={SITE.bioEn} /></p>
+        <p class="profile-epigraph"><T zh={SITE.epigraphZh} en={SITE.epigraph} /></p>
+        <div class="profile-links">
+          <a href="#follow"><T zh="联系与订阅" en="Contact & subscribe" /> <span aria-hidden="true">↓</span></a>
+          <a href="#selected-work"><T zh="代表作品" en="Selected work" /></a>
+          <a href="#career"><T zh="职业轨迹" en="Career" /></a>
+        </div>
       </div>
-    </section>
+    </header>
+
+    <div class="profile-stats">
+      <a href="/archive/"><strong>{posts.length}</strong> <T zh="篇文章" en="posts" /></a>
+      <a href="/tags/"><strong>{tagCount}</strong> <T zh="个标签" en="tags" /></a>
+      <span><strong>{years}</strong> <T zh="年写作" en="years writing" /></span>
+      <span><strong>∞</strong> <T zh="杯咖啡" en="cups of coffee" /></span>
+    </div>
 
     <div class="about-grid">
       <article class="long-form">
         <About />
-
-        <h2><span class="t-zh" data-pagefind-ignore>履历</span><span class="t-en" data-pagefind-ignore>Path</span></h2>
-        <div class="sub-h"><span class="t-zh" data-pagefind-ignore>职业轨迹</span><span class="t-en" data-pagefind-ignore>Professional Trajectory</span></div>
-        <div class="timeline-mini">
-          <div class="row row--current"><span class="y">NOW</span><span class="b"><span class="t-zh" data-pagefind-ignore>超级个体 · AI 研发 / 架构 <small>带一支小队做内部 AI 平台，主攻文生视频、私域知识库与代码生成三条主线。</small></span><span class="t-en" data-pagefind-ignore>Solo builder · AI R&D / Architecture <small>Leading a small squad on an internal AI platform — text-to-video, private knowledge bases and code generation.</small></span></span></div>
-          <div class="row"><span class="y">2025</span><span class="b"><span class="t-zh" data-pagefind-ignore>PMO → All in AI <small>从管人到管 AI。把过去两年的管理沉淀塞回键盘，做出几个让自己满意的 AI 产品。</small></span><span class="t-en" data-pagefind-ignore>PMO → All in AI <small>From managing people to managing AI — two years of management notes typed back into products I'm proud of.</small></span></span></div>
-          <div class="row"><span class="y">2024</span><span class="b"><span class="t-zh" data-pagefind-ignore>全栈 → PMO <small>从「螺丝钉」抬头看「流水线」。换个视角，第一次看清公司是怎么运转的，账是怎么算的。</small></span><span class="t-en" data-pagefind-ignore>Full-stack → PMO <small>Looked up from the cog to see the assembly line — first clear view of how a company runs and how the money flows.</small></span></span></div>
-          <div class="row"><span class="y">2022</span><span class="b"><span class="t-zh" data-pagefind-ignore>校招 · 测试开发 → 全栈 <small>从测试岗回到代码一线。先后落地 API 平台、Mock 质量体系、AI 编码助手——串起来就是一句「研发提效」。</small></span><span class="t-en" data-pagefind-ignore>Campus hire · QA → Full-stack <small>Back to the code front from testing. Shipped an API platform, a mock quality system and an AI coding assistant — "engineering efficiency", in one line.</small></span></span></div>
-          <div class="row"><span class="y">2020</span><span class="b"><span class="t-zh" data-pagefind-ignore>QA 实习 · 进入第一家大厂 <small>实习两年，熬成组里最老的「员工」。分单、定价、导流，覆盖网约车交易引擎全部业务——被毒打得很彻底，也长得很快。</small></span><span class="t-en" data-pagefind-ignore>QA intern · First big tech <small>Two years as an intern, ending up the "oldest" on the team. Order splitting, pricing, routing across the ride-hailing engine — thoroughly schooled, growing fast.</small></span></span></div>
-          <div class="row"><span class="y">2019</span><span class="b"><span class="t-zh" data-pagefind-ignore>进京读研 · 开始写博客 <small>要学的知识太多。于自己，对抗遗忘；于他人，多少有点用。</small></span><span class="t-en" data-pagefind-ignore>Grad school in Beijing · Blog begins <small>Too much to learn. For me, against forgetting; for others, occasionally useful.</small></span></span></div>
-        </div>
+        <p class="profile-motto"><T zh="离开世界之前，一切都是过程。" en="Before we leave this world, everything is a process." /></p>
       </article>
 
-      <aside class="about-side">
-        <div class="portrait">
-          <div class="img-box">
-            {/* The portrait fills its column: laptops need the 600px file,
-                2x phones the 800px one, and only 3x phones the full-size one. */}
-            <img
-              src={SITE.avatarMedium}
-              srcset={`${SITE.avatarMedium} 600w, ${SITE.avatarLarge} 800w, ${SITE.avatar} 1200w`}
-              sizes="(max-width: 980px) calc(100vw - 66px), 270px"
-              width="600"
-              height="600"
-              alt={SITE.author}
-            />
-          </div>
-          <div class="caption">
-            <span>Li Li </span>
-            <span class="accent">No. {posts.length}</span>
-          </div>
-        </div>
-
-        <div class="quotebox">
-          <span class="t-zh" data-pagefind-ignore>离开世界之前，<br />一切都是过程。</span>
-          <span class="t-en" data-pagefind-ignore>Before we leave this world,<br />everything is a process.</span>
-          <span class="attr">— Site Motto</span>
-        </div>
-
-        <div class="stat-strip">
-          <div><div class="lbl"><span class="t-zh" data-pagefind-ignore>文章</span><span class="t-en" data-pagefind-ignore>Posts</span></div><div class="val">{posts.length}</div></div>
-          <div><div class="lbl"><span class="t-zh" data-pagefind-ignore>年数</span><span class="t-en" data-pagefind-ignore>Years</span></div><div class="val">{years}</div></div>
-          <div><div class="lbl"><span class="t-zh" data-pagefind-ignore>标签</span><span class="t-en" data-pagefind-ignore>Tags</span></div><div class="val">{tagCount}</div></div>
-          <div><div class="lbl"><span class="t-zh" data-pagefind-ignore>咖啡</span><span class="t-en" data-pagefind-ignore>Coffee</span></div><div class="val">∞</div></div>
-        </div>
-      </aside>
+      <section id="career">
+        <h2><T zh="职业轨迹" en="Career" /></h2>
+        <ol class="timeline-mini">
+          <li class="row row--current"><span class="y"><T zh="现在" en="Now" /></span><span class="b"><span class="t-zh" data-pagefind-ignore>超级个体 · AI 研发 / 架构 <small>带一支小队做内部 AI 平台，主攻文生视频、私域知识库与代码生成三条主线。</small></span><span class="t-en" data-pagefind-ignore>Solo builder · AI R&D / Architecture <small>Leading a small squad on an internal AI platform — text-to-video, private knowledge bases and code generation.</small></span></span></li>
+          <li class="row"><span class="y">2025</span><span class="b"><span class="t-zh" data-pagefind-ignore>PMO → All in AI <small>从管人到管 AI。把过去两年的管理沉淀塞回键盘，做出几个让自己满意的 AI 产品。</small></span><span class="t-en" data-pagefind-ignore>PMO → All in AI <small>From managing people to managing AI — two years of management notes typed back into products I'm proud of.</small></span></span></li>
+          <li class="row"><span class="y">2024</span><span class="b"><span class="t-zh" data-pagefind-ignore>全栈 → PMO <small>从「螺丝钉」抬头看「流水线」。换个视角，第一次看清公司是怎么运转的，账是怎么算的。</small></span><span class="t-en" data-pagefind-ignore>Full-stack → PMO <small>Looked up from the cog to see the assembly line — first clear view of how a company runs and how the money flows.</small></span></span></li>
+          <li class="row"><span class="y">2022</span><span class="b"><span class="t-zh" data-pagefind-ignore>校招 · 测试开发 → 全栈 <small>从测试岗回到代码一线。先后落地 API 平台、Mock 质量体系、AI 编码助手——串起来就是一句「研发提效」。</small></span><span class="t-en" data-pagefind-ignore>Campus hire · QA → Full-stack <small>Back to the code front from testing. Shipped an API platform, a mock quality system and an AI coding assistant — "engineering efficiency", in one line.</small></span></span></li>
+          <li class="row"><span class="y">2020</span><span class="b"><span class="t-zh" data-pagefind-ignore>QA 实习 · 进入第一家大厂 <small>实习两年，熬成组里最老的「员工」。分单、定价、导流，覆盖网约车交易引擎全部业务——被毒打得很彻底，也长得很快。</small></span><span class="t-en" data-pagefind-ignore>QA intern · First big tech <small>Two years as an intern, ending up the "oldest" on the team. Order splitting, pricing, routing across the ride-hailing engine — thoroughly schooled, growing fast.</small></span></span></li>
+          <li class="row"><span class="y">2019</span><span class="b"><span class="t-zh" data-pagefind-ignore>进京读研 · 开始写博客 <small>要学的知识太多。于自己，对抗遗忘；于他人，多少有点用。</small></span><span class="t-en" data-pagefind-ignore>Grad school in Beijing · Blog begins <small>Too much to learn. For me, against forgetting; for others, occasionally useful.</small></span></span></li>
+        </ol>
+      </section>
     </div>
+
+    <section id="selected-work" class="about-projects">
+      <header>
+        <h2><T zh="代表作品" en="Selected work" /></h2>
+        <a href="/portfolio/"><T zh="全部作品" en="All projects" /> →</a>
+      </header>
+      <div>
+        {selected.map((project, i) => (
+          <a href={`/portfolio/${project.slug}/`}>
+            <span class="project-no" aria-hidden="true">0{i + 1} ↗</span>
+            <h3><T zh={project.title} en={project.titleEn} /></h3>
+            <p><T zh={project.zh} en={project.en} /></p>
+          </a>
+        ))}
+      </div>
+    </section>
 
     <section id="follow" class="follow-block">
       <header class="head">
         <div>
-          <div class="kicker">
-            <span class="rule"></span>
-            <span><span class="t-zh" data-pagefind-ignore>保持联系</span><span class="t-en" data-pagefind-ignore>Follow</span></span>
-            <span class="rule"></span>
-          </div>
-          <h2><span class="t-zh" data-pagefind-ignore>微信公众号 &amp; 小红书</span><span class="t-en" data-pagefind-ignore>WeChat &amp; Xiaohongshu</span><small><span class="t-zh" data-pagefind-ignore>两个主阵地</span><span class="t-en" data-pagefind-ignore>Two primary channels</span></small></h2>
+          <h2><T zh="联系与订阅" en="Stay in touch" /></h2>
+          <p class="note"><T zh={`技术长文发在公众号「${SITE.wechatName}」，生活和 AI 实验记在小红书。`} en={`Long reads on WeChat “${SITE.wechatName}”, life and AI experiments on Xiaohongshu.`} /></p>
         </div>
-        <div class="note">
-          <span class="t-zh" data-pagefind-ignore>长文 + 技术更新看公众号「{SITE.wechatName}」，<br />生活向 + AI 折腾日常看小红书。<br />其他平台同步分发，挑顺手的即可。</span>
-          <span class="t-en" data-pagefind-ignore>Long-form writing and tech updates on the WeChat Official Account “{SITE.wechatName}”;<br />life and AI tinkering on Xiaohongshu.<br />Everything is cross-posted — pick whatever you like.</span>
+        <div class="feed-links">
+          <a href={`mailto:${SITE.email}`}><T zh="给我写信" en="Email me" /> ↗</a>
+          <a href="/feed.xml"><T zh="RSS 摘要" en="RSS summaries" /></a>
+          <a href="/feed-full.xml"><T zh="RSS 全文" en="Full RSS" /></a>
         </div>
       </header>
 
       <div class="primary-channels">
         <article class="channel-hero is-wechat">
-          <img src="/img/weixin-qrcode.png" alt={`微信 · ${SITE.wechatName} · 微信搜一搜搜索昵称添加`} loading="lazy" />
-          <div class="label"><span class="accent"><span class="t-zh" data-pagefind-ignore>微信搜一搜「{SITE.wechatName}」</span><span class="t-en" data-pagefind-ignore>WeChat Search “{SITE.wechatName}”</span></span></div>
+          <img width="600" height="219" src="/img/weixin-qrcode.png" alt={`微信 · ${SITE.wechatName} · 微信搜一搜搜索昵称添加`} loading="lazy" />
+          <a href="/img/weixin-qrcode.png" class="label"><span class="accent"><span class="t-zh" data-pagefind-ignore>微信搜一搜「{SITE.wechatName}」</span><span class="t-en" data-pagefind-ignore>WeChat Search “{SITE.wechatName}”</span></span></a>
         </article>
         <article class="channel-hero is-red">
-          <img src="/img/redbook-qrcode.webp" alt={`小红书 · ${SITE.wechatName} · 扫码关注`} loading="lazy" />
-          <div class="label"><span class="accent"><span class="t-zh" data-pagefind-ignore>小红书号 {SITE.redbookId}</span><span class="t-en" data-pagefind-ignore>Xiaohongshu ID {SITE.redbookId}</span></span></div>
+          <img width="600" height="219" src="/img/redbook-qrcode.webp" alt={`小红书 · ${SITE.wechatName} · 扫码关注`} loading="lazy" />
+          <a href="/img/redbook-qrcode.webp" class="label"><span class="accent"><span class="t-zh" data-pagefind-ignore>小红书号 {SITE.redbookId}</span><span class="t-en" data-pagefind-ignore>Xiaohongshu ID {SITE.redbookId}</span></span></a>
         </article>
       </div>
 

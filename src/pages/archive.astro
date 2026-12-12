@@ -1,4 +1,6 @@
 ---
+import IndexFilter from "../components/IndexFilter.astro";
+import T from "../i18n/T.astro";
 import BaseLayout from "../layouts/BaseLayout.astro";
 import "../styles/pages/archive.less";
 import { SITE } from "../consts";
@@ -17,6 +19,7 @@ for (const p of posts) {
   byYear.get(y)!.push(p);
 }
 const years = [...byYear.keys()].sort((a, b) => b - a);
+const peak = Math.max(1, ...Array.from(byYear.values(), (list) => list.length));
 const pad2 = (n: number) => String(n).padStart(2, "0");
 const md = (d: Date) => `${pad2(d.getMonth() + 1)}.${pad2(d.getDate())}`;
 const ymd = (d: Date) => `${d.getFullYear()}.${md(d)}`;
@@ -46,40 +49,55 @@ const ymd = (d: Date) => `${d.getFullYear()}.${md(d)}`;
       </div>
     </section>
 
-    {years.map((y) => {
-      const list = byYear.get(y)!;
-      const yearMin = list.reduce((a, p) => a + readingStats(p.entry.body ?? "").minutes, 0);
-      const newest = list[0].entry.data.date;
-      const oldest = list[list.length - 1].entry.data.date;
-      return (
-        <section class="year-block">
-          <div class="year-rail">
-            <div class="year-num">{y}</div>
-            <div class="year-cn">{ganzhi(y)}</div>
-            <div class="year-meta">
-              <span><span class="t-zh" data-pagefind-ignore><em>{list.length}</em> 篇 · {yearMin} 分钟</span><span class="t-en" data-pagefind-ignore><em>{list.length}</em> posts · {yearMin} min</span></span>
-              <span><span class="t-zh" data-pagefind-ignore>最早 {md(oldest)} → 最新 {md(newest)}</span><span class="t-en" data-pagefind-ignore>First {md(oldest)} → Last {md(newest)}</span></span>
+    <IndexFilter type="archive" total={posts.length}>
+      <nav class="archive-years" aria-label="按年份跳转" data-tt="aria-label" data-tt-aria-label="按年份跳转|Jump to year" data-index-nav style={`--peak:${peak}`}>
+        {years.map((y) => {
+          const n = byYear.get(y)!.length;
+          return (
+            <a href={`#year-${y}`} data-index-jump style={`--count:${n}`}>
+              <span class="year-label">{y}</span>
+              <span class="volume"><strong data-year-count>{n}</strong> <T zh="篇" en="posts" /></span>
+            </a>
+          );
+        })}
+      </nav>
+
+      {years.map((y) => {
+        const list = byYear.get(y)!;
+        const yearMin = list.reduce((a, p) => a + readingStats(p.entry.body ?? "").minutes, 0);
+        const newest = list[0].entry.data.date;
+        const oldest = list[list.length - 1].entry.data.date;
+        return (
+          <section class="year-block" data-index-group id={`year-${y}`}>
+            <div class="year-rail">
+              <h2 class="year-num">{y}</h2>
+              <div class="year-cn">{ganzhi(y)}</div>
+              <div class="year-meta">
+                <span><span class="t-zh" data-pagefind-ignore>全年 <em>{list.length}</em> 篇 · {yearMin} 分钟</span><span class="t-en" data-pagefind-ignore>Year total · <em>{list.length}</em> posts · {yearMin} min</span></span>
+                <span><span class="t-zh" data-pagefind-ignore>最早 {md(oldest)} → 最新 {md(newest)}</span><span class="t-en" data-pagefind-ignore>First {md(oldest)} → Last {md(newest)}</span></span>
+              </div>
             </div>
-          </div>
-          <div class="timeline">
-            {list.map((p) => {
-              const { minutes } = readingStats(p.entry.body ?? "");
-              return (
-                <a href={p.route.path} class="entry">
-                  <span class="date-cell">{ymd(p.entry.data.date)}</span>
-                  <div>
-                    <h2>{p.entry.data.title}</h2>
-                    <div class="meta-row">
-                      {p.entry.data.tags.slice(0, 3).map((t) => <span class="tag">{t}</span>)}
+            <div class="timeline">
+              {list.map((p) => {
+                const { minutes } = readingStats(p.entry.body ?? "");
+                return (
+                  <a href={p.route.path} class="entry" data-index-key={`year-${y}`}
+                      data-index-term={`${ymd(p.entry.data.date)} ${p.entry.data.title} ${p.entry.data.tags.join(" ")}`}>
+                    <time class="date-cell" datetime={ymd(p.entry.data.date).replaceAll(".", "-")}>{ymd(p.entry.data.date)}</time>
+                    <div>
+                      <h3>{p.entry.data.title}</h3>
+                      <div class="meta-row">
+                        {p.entry.data.tags.slice(0, 3).map((t) => <span class="tag">{t}</span>)}
+                      </div>
                     </div>
-                  </div>
-                  <span class="right"><span class="t-zh" data-pagefind-ignore>{minutes} 分钟</span><span class="t-en" data-pagefind-ignore>{minutes} min</span></span>
-                </a>
-              );
-            })}
-          </div>
-        </section>
-      );
-    })}
+                    <span class="right"><span class="t-zh" data-pagefind-ignore>{minutes} 分钟</span><span class="t-en" data-pagefind-ignore>{minutes} min</span></span>
+                  </a>
+                );
+              })}
+            </div>
+          </section>
+        );
+      })}
+    </IndexFilter>
   </div>
 </BaseLayout>
