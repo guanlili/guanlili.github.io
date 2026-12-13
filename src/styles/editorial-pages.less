@@ -202,7 +202,6 @@
 .about-card .head .name { font-family: var(--serif); font-size: 19px; font-weight: 600; color: var(--ink); }
 .about-card .head .role { font-family: var(--mono); font-size: 11px; letter-spacing: .14em; text-transform: uppercase; color: var(--ink-3); margin-top: 4px; }
 .about-card .bio { font-size: 14px; color: var(--ink-2); line-height: 1.7; margin: 0 0 14px; }
-.about-card .epigraph { font-family: var(--serif); font-style: italic; font-size: 14px; color: var(--ink-3); border-left: 2px solid var(--accent); padding: 4px 0 4px 12px; margin: 0 0 18px; line-height: 1.55; }
 .about-card .links { display: flex; gap: 10px; font-family: var(--mono); font-size: 11px; }
 .about-card .links a { display: inline-grid; place-items: center; width: 38px; height: 38px; border: var(--surface-border); border-radius: var(--radius-sm); color: var(--ink-2); letter-spacing: 0; }
 .about-card .links a:hover { background: var(--accent); color: var(--paper); border-color: var(--accent); }
@@ -218,19 +217,38 @@
 .tag-cloud a[data-size="md"] { font-size: 17px; }
 .tag-cloud a[data-size="sm"] { font-size: 14px; color: var(--ink-3); }
 
-.friends { display: flex; flex-direction: column; }
-.friends a { display: grid; grid-template-columns: auto 1fr auto; gap: 12px; padding: 10px 0; border-top: 1px solid var(--rule-soft); font-size: 14px; align-items: center; }
-.friends a:first-of-type { border-top: 0; padding-top: 4px; }
-.friends a .dot { width: 6px; height: 6px; background: var(--ink-4); border-radius: 50%; }
-.friends a:hover { color: var(--accent); }
-.friends a:hover .dot { background: var(--accent); }
-.friends a .arrow { font-family: var(--mono); font-size: 11px; color: var(--ink-4); }
-
 .now-card { background: var(--bg-soft); padding: 18px 20px; font-size: var(--text-body-sm); color: var(--ink-2); line-height: 1.65; position: relative; }
 .now-card .stamp { position: absolute; top: -10px; left: 16px; background: var(--accent); color: var(--paper); font-family: var(--mono); font-size: var(--text-sm); letter-spacing: .22em; text-transform: uppercase; padding: 3px 8px; }
 .now-card .what { display: flex; gap: 10px; padding: 4px 0; border-top: 1px dotted var(--rule); }
 .now-card .what:first-of-type { border-top: 0; padding-top: 8px; }
 .now-card .what .ico { font-family: var(--mono); font-size: 11px; color: var(--accent-ink); letter-spacing: .12em; text-transform: uppercase; width: 56px; flex-shrink: 0; }
+
+.subscribe-card {
+  border: var(--surface-border);
+  background: var(--paper);
+  padding: 20px 20px 18px;
+}
+.subscribe-card h2 { margin-bottom: 10px; }
+.subscribe-card .sub-note {
+  font-size: 13px;
+  line-height: 1.65;
+  color: var(--ink-2);
+  margin: 0 0 14px;
+}
+.subscribe-card .sub-copy {
+  appearance: none;
+  border: 1px solid var(--accent);
+  background: var(--accent);
+  color: var(--paper);
+  border-radius: var(--radius-sm);
+  padding: 7px 12px;
+  min-height: 36px;
+  font: 500 12px/1.2 var(--sans);
+  cursor: pointer;
+  transition: background var(--motion-fast), border-color var(--motion-fast);
+}
+.subscribe-card .sub-copy:hover { background: var(--accent-ink); border-color: var(--accent-ink); }
+.subscribe-card .sub-copy.copied { background: var(--ink); border-color: var(--ink); }
 
 // ── Shared page header (archive / tags / about) ────────────────
 .page-head { display: grid; grid-template-columns: minmax(0, 1fr) auto; overflow-wrap: anywhere; align-items: end; gap: 24px; padding: clamp(44px, 5vw, 72px) 0 40px; border-bottom: var(--surface-border); position: relative; }

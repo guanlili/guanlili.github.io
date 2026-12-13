@@ -1,4 +1,5 @@
 ---
+import { getCollection } from "astro:content";
 import Landscape from "../components/Landscape.astro";
 import T from "../i18n/T.astro";
 import "../styles/pages/home.less";
@@ -12,6 +13,14 @@ import { SITE } from "../consts";
 const posts = await getPosts();
 const featured = posts[0];
 const recent = posts.slice(1, 11);
+
+// Latest featured projects for the home strip (same pick as /portfolio/).
+const allProjects = (await getCollection("portfolio")).sort(
+  (a, b) => b.data.date.getTime() - a.data.date.getTime(),
+);
+const selectedWorks = allProjects.filter((p) => p.data.featured).slice(0, 3);
+const projectPath = (id: string) => `/portfolio/${id.replace(/\.(md|markdown)$/i, "")}/`;
+
 // real metrics
 const totalChars = posts.reduce(
   (a, p) => a + readingStats(p.entry.body ?? "").chars,
@@ -66,6 +75,7 @@ const totalKChars = Math.round(totalChars / 1000);
         </p>
         <div class="masthead-links">
           {featured && <a class="latest-link" href={featured.route.path}><T zh="读最新一篇" en="Read latest" /> <span aria-hidden="true">→</span></a>}
+          {selectedWorks.length > 0 && <a href="#selected-works"><T zh="代表作品" en="Selected Works" /></a>}
           <a href="/archive/"><T zh={`全部 ${posts.length} 篇`} en={`All ${posts.length} posts`} /></a>
           <a href="/about/#follow"><T zh="订阅" en="Subscribe" /></a>
         </div>
@@ -74,6 +84,43 @@ const totalKChars = Math.round(totalChars / 1000);
     </section>
 
     {featured && <Feature post={featured} />}
+
+    {selectedWorks.length > 0 && (
+      <section id="selected-works" class="home-works" aria-labelledby="selected-works-heading">
+        <header class="section-head">
+          <h2 id="selected-works-heading"><T zh="代表作品" en="Selected Works" /></h2>
+          <span class="latin">PORTFOLIO · BUILD IN PUBLIC</span>
+          <a class="works-all" href="/portfolio/">
+            <T zh={`全部 ${allProjects.length} 件作品 ↗`} en={`All ${allProjects.length} projects ↗`} />
+          </a>
+        </header>
+        {/* Below 1280px the first card stays a card and the rest become list rows
+            (.work-row-arrow is only visible there). */}
+        <div class="works-grid">
+          {selectedWorks.map(({ id, data }, idx) => {
+            const href = projectPath(id);
+            const year = data.date.getFullYear();
+            return (
+              <article class="work-card">
+                <div class="work-card-meta">
+                  <span class="work-num">0{idx + 1}</span>
+                  <span>{data.type}</span>
+                  <time datetime={String(year)}>{year}</time>
+                </div>
+                <h3><a href={href}>{data.title} <span class="work-row-arrow" aria-hidden="true">→</span></a></h3>
+                <p class="work-summary">{data.summary}</p>
+                {data.impact && <p class="work-impact">{data.impact}</p>}
+                <div class="work-card-links">
+                  <a class="primary" href={href}><T zh="详情" en="Details" /> <span aria-hidden="true">→</span></a>
+                  {data.links?.demo && <a href={data.links.demo} target="_blank" rel="noopener"><T zh="演示" en="Demo" /> ↗</a>}
+                  {data.links?.github && <a href={data.links.github} target="_blank" rel="noopener">GitHub ↗</a>}
+                </div>
+              </article>
+            );
+          })}
+        </div>
+      </section>
+    )}
 
     <div class="layout-main">
       <section>

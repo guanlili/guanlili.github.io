@@ -1,5 +1,6 @@
 ---
-import { SITE, FRIENDS, NOW, SIDEBAR_LINKS } from "../consts";
+import { SITE, NOW, SIDEBAR_LINKS } from "../consts";
+import T from "../i18n/T.astro";
 interface Props {
   tags: { tag: string; size: string }[];
 }
@@ -16,7 +17,6 @@ const { tags } = Astro.props;
       </div>
     </div>
     <p class="bio"><span class="t-zh" data-pagefind-ignore>{SITE.bio}</span><span class="t-en" data-pagefind-ignore>{SITE.bioEn}</span></p>
-    <p class="epigraph"><span class="t-zh" data-pagefind-ignore>{SITE.epigraphZh}</span><span class="t-en" data-pagefind-ignore>{SITE.epigraph}</span></p>
     <div class="links">
       {SIDEBAR_LINKS.map((l) => (
         <a
@@ -41,6 +41,16 @@ const { tags } = Astro.props;
     ))}
   </div>
 
+  <div class="subscribe-card">
+    <h2><T zh="订阅更新" en="Subscribe" /></h2>
+    <p class="sub-note">
+      <T zh={`微信搜一搜公众号「${SITE.wechatName}」即可关注。`} en={`Search WeChat for “${SITE.wechatName}” to follow.`} />
+    </p>
+    <button type="button" class="sub-copy" data-copy-wechat={SITE.wechatName} aria-live="polite">
+      <T zh={`复制「${SITE.wechatName}」`} en={`Copy “${SITE.wechatName}”`} />
+    </button>
+  </div>
+
   <div>
     <h2><span class="t-zh" data-pagefind-ignore>精选标签</span><span class="t-en" data-pagefind-ignore>Featured Tags</span></h2>
     <div class="tag-cloud">
@@ -49,17 +59,41 @@ const { tags } = Astro.props;
       ))}
     </div>
   </div>
-
-  <div>
-    <h2><span class="t-zh" data-pagefind-ignore>友链</span><span class="t-en" data-pagefind-ignore>Friends</span></h2>
-    <div class="friends">
-      {FRIENDS.map((f) => (
-        <a href={f.href} target="_blank" rel="noopener">
-          <span class="dot"></span>
-          <span>{f.title}</span>
-          <span class="arrow">↗</span>
-        </a>
-      ))}
-    </div>
-  </div>
 </aside>
+
+<script>
+  // UI string lookup injected by BaseLayout (same table public/js scripts use).
+  const tr = (key: string) =>
+    (window as unknown as { __T?: (k: string) => string }).__T?.(key) ?? key;
+
+  // Copy the WeChat account name. The resting label is captured once, at bind
+  // time: reading it on click would capture "已复制…" on a second click and
+  // strand that as the label. The previous timer is cleared for the same reason.
+  function bindCopyWechat() {
+    document.querySelectorAll<HTMLButtonElement>("[data-copy-wechat]").forEach((btn) => {
+      if (btn.dataset.bound === "1") return;
+      btn.dataset.bound = "1";
+      const label = btn.innerHTML;
+      let timer: ReturnType<typeof setTimeout> | undefined;
+      btn.addEventListener("click", async () => {
+        const name = btn.dataset.copyWechat || "";
+        try {
+          await navigator.clipboard.writeText(name);
+        } catch {
+          // No clipboard access here: send the reader to the QR code instead.
+          window.location.href = "/about/#follow";
+          return;
+        }
+        btn.textContent = tr("copiedWechat").replace("{name}", name);
+        btn.classList.add("copied");
+        clearTimeout(timer);
+        timer = setTimeout(() => {
+          btn.innerHTML = label;
+          btn.classList.remove("copied");
+        }, 1800);
+      });
+    });
+  }
+  bindCopyWechat();
+  document.addEventListener("astro:page-load", bindCopyWechat);
+</script>
