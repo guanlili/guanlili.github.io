@@ -57,6 +57,8 @@ export const CLIENT_STRINGS: { zh: Record<string, string>; en: Record<string, st
     copy: "复制",
     copied: "已复制",
     copySectionLink: "复制本节链接",
+    // Sidebar 订阅卡（Sidebar.astro 的复制公众号按钮），{name} 是公众号名
+    copiedWechat: "已复制「{name}」",
   },
   en: {
     // site.js — theme / lightbox / tables / tools console
@@ -112,5 +114,6 @@ export const CLIENT_STRINGS: { zh: Record<string, string>; en: Record<string, st
     copy: "Copy",
     copied: "Copied",
     copySectionLink: "Copy link to this section",
+    copiedWechat: "Copied “{name}”",
   },
 };
