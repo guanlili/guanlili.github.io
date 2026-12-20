@@ -4,6 +4,7 @@ author: "lili"
 date: 2026-12-20
 description: "在北京听了八场本地 AI 分享。有人为 250 毫秒较劲，有人让家里的电脑慢慢干一宿。我想给 AI 掐两块表，看看机器跑了多久，我又陪它忙了多久。"
 tags: [AI与产品, 端侧AI, 活动回顾]
+cover: "https://blog-1258476669.cos.ap-beijing.myqcloud.com/macAir/2026-12-20-local-ai-beijing-meetup-cover-b8bdbed5c8.png?imageSlim"
 draft: false
 ---
 
