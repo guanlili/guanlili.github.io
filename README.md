@@ -44,12 +44,13 @@ npm run dev
 npm run check    # Astro 类型与内容检查
 npm run build    # 构建 dist/，并生成 Pagefind 索引
 npm run check:content # 检查文章路径、日期、重复链接和不可发布的本地图片引用
+npm run check:related # 检查继续阅读的排序和文章路径
 npm run check:links # 检查 Markdown 中的站内链接（verify 会跑）；远程探测用 check:links:remote
 npm run check:dist # 检查关键构建产物是否存在
 npm run images:report # 汇总文章图片、尺寸缓存和失败探测
 npm run profile:build # 分段统计内容检查、Astro 构建、Pagefind 等耗时
 npm run preview  # 预览构建产物
-npm run verify   # check:content + check:links + check:images + check + build + check:dist
+npm run verify   # check:content + check:related + check:links + check:images + check + build + check:dist
 ```
 
 ## 目录结构
@@ -133,6 +134,20 @@ URL 会按文件名自动生成，例如：
 - `draft: true` 的文章不会出现在页面、RSS 或站内搜索；未来日期文章会在日期到达后自动发布。
 - 如果 frontmatter 里文本包含英文双引号，外层建议使用单引号。
 - 本地图片应放在 `public/img/` 下，并用 `/img/...` 引用。
+
+## 继续阅读
+
+构建时只从公开文章中选取候选。默认最多展示三篇，依据正文里的站内引用、已经整理的文章关系，以及标题、摘要和正文的共同用词排序。标签仅加强文中出现过的词。没有合适的文章时，这一栏会隐藏。
+
+写新文章时可以直接链接相关原文。要串起跨年的经历或一个项目的多篇记录，可以在 `src/data/reading-paths.ts` 中按阅读顺序填写文章路径。相邻的文章会优先互相推荐。
+
+如需完全指定某一篇的顺序，在文章头部设置非空的 `related` 列表。链接可以带章节锚点，前三篇显示为卡片，更多链接可展开。比如年末来信的第一条直接定位到回忆录的故事。
+
+```yaml
+related:
+  - "/2026/10/24/我宁愿把梦想播种在今天/#四那个想写回忆录的叔叔"
+  - "/2023/02/14/告诉chatgpt-我想读博了/"
+```
 
 ## 搜索
 

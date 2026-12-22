@@ -4,7 +4,9 @@ import BaseLayout from "../layouts/BaseLayout.astro";
 import Giscus from "../components/Giscus.astro";
 import T from "../i18n/T.astro";
 import { SITE } from "../consts";
-import { excerpt, firstImage, getPosts, readingStats, type LoadedPost } from "../lib/posts";
+import { excerpt, firstImage, getPosts, plainText, readingStats } from "../lib/posts";
+import { readingPaths } from "../data/reading-paths";
+import { articleLinks, buildRelatedIndex } from "../lib/related-posts";
 import { siteImage } from "../lib/media";
 import { footprintPath, footprintPostPaths, getFootprints } from "../lib/footprints";
 import { getCached, loadCache } from "../lib/image-cache.mjs";
@@ -25,51 +27,22 @@ export async function getStaticPaths() {
     }
   }
   const postsByPath = new Map(listedPosts.map((post) => [post.route.path, post]));
-  const postsByTag = new Map<string, LoadedPost[]>();
-  for (const post of listedPosts) {
-    for (const tag of post.entry.data.tags || []) {
-      if (!postsByTag.has(tag)) postsByTag.set(tag, []);
-      postsByTag.get(tag)!.push(post);
-    }
-  }
-
-  function relatedCard(post: LoadedPost, path = post.route.path) {
-    const { title, tags, date } = post.entry.data;
-    return { title, path, tags, date };
-  }
-
-  function relatedFor(p: LoadedPost) {
-    // Explicit links stay in editorial order. Only listed posts are eligible,
-    // and multiple fragments of a post still count as one recommendation.
-    if (p.entry.data.related.length) {
-      const seen = new Set([p.route.path]);
-      return p.entry.data.related.flatMap((href) => {
-        const [path] = href.split("#");
-        const post = postsByPath.get(path);
-        if (!post || seen.has(path)) return [];
-        seen.add(path);
-        return [relatedCard(post, href)];
-      });
-    }
-
-    // Without an explicit list, rank posts by shared tags, then recency.
-    const candidates = new Map<LoadedPost, number>();
-    for (const tag of p.entry.data.tags || []) {
-      for (const q of postsByTag.get(tag) || []) {
-        if (q.route.path === p.route.path) continue;
-        candidates.set(q, (candidates.get(q) ?? 0) + 1);
-      }
-    }
-
-    return [...candidates.entries()]
-      .sort(([a, aScore], [b, bScore]) => bScore - aScore || b.entry.data.date.getTime() - a.entry.data.date.getTime())
-      .slice(0, 3)
-      .map(([post]) => relatedCard(post));
-  }
+  const relatedIndex = buildRelatedIndex(
+    listedPosts.map(({ entry, route }) => ({
+      ...entry.data,
+      path: route.path,
+      text: plainText(entry.body ?? ""),
+      links: articleLinks(entry.body ?? ""),
+    })),
+    Object.values(readingPaths),
+  );
 
   return posts.map((p) => {
     const i = listedPosts.indexOf(p);
-    const related = relatedFor(p);
+    const related = (relatedIndex.get(p.route.path) ?? []).map((path) => {
+      const { title, tags, date } = postsByPath.get(path.split("#")[0])!.entry.data;
+      return { title, tags, date, path };
+    });
     return {
       params: { slug: p.route.param },
       // older = next index, newer = previous index; n = sequence (newest = 01)
