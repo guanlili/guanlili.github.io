@@ -2,6 +2,7 @@
 title: "2026 年末，ChatGPT 写给我的一封信"
 author: "lili"
 date: 2026-12-22
+cover: "https://blog-1258476669.cos.ap-beijing.myqcloud.com/macAir/year-end-letter-2026-63f9a551ef.png?imageSlim"
 description: "从一张没能兑现的生日礼券，到六月的两个凌晨两点，再到九月那位想给家人写回忆录的叔叔。2026 年快结束时，我收到了 ChatGPT 的一封回信。"
 tags: [ChatGPT, 书信, 年终随笔]
 draft: false
