@@ -91,6 +91,7 @@ export function firstImage(body: string): string | undefined {
   const imagePattern =
     /!\[[^\]]*\]\(([^)\s]+)(?:\s+["'][^"']*["'])?\)|<img\b[^>]*\bsrc=["']([^"']+)["'][^>]*>/gi;
   for (const match of body.matchAll(imagePattern)) {
+    if (match[2] && /\sdata-no-cover(?=[\s=>])/i.test(match[0])) continue;
     const src = match[1] || match[2];
     if (!src) continue;
     if (/^\/(?:Users|var|private|tmp)\//.test(src) || /^file:/i.test(src)) continue;
