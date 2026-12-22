@@ -798,6 +798,41 @@ body:has(.toc-sheet[open]) { overflow: hidden; }
   grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: var(--space-4);
 }
+.related-more {
+  margin-top: var(--space-3);
+  summary {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    width: fit-content;
+    min-height: 44px;
+    cursor: pointer;
+    color: var(--accent-ink);
+    font-size: var(--text-body-sm);
+  }
+  summary::-webkit-details-marker { display: none; }
+  summary::after {
+    content: "";
+    width: 7px;
+    height: 7px;
+    border: solid currentColor;
+    border-width: 0 1.5px 1.5px 0;
+    transform: translateY(-2px) rotate(45deg);
+  }
+  &[open] summary::after { transform: translateY(2px) rotate(225deg); }
+  &[open] .when-closed, &:not([open]) .when-open { display: none; }
+  ul { margin: 0; padding: 0; list-style: none; }
+  a {
+    display: block;
+    padding: 12px 0;
+    border-top: var(--surface-border-soft);
+    font-family: var(--serif);
+    color: var(--ink-2);
+    line-height: 1.55;
+    overflow-wrap: anywhere;
+  }
+  a:hover, a:focus-visible { color: var(--accent); }
+}
 .related-card {
   display: flex;
   flex-direction: column;

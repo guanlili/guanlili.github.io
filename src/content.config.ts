@@ -18,6 +18,8 @@ const blog = defineCollection({
     draft: z.boolean().default(false),
     // Preserve legacy URLs while excluding retired posts from discovery.
     unlisted: z.boolean().default(false),
+    // Ordered internal post paths (optionally with #section) override tag matches.
+    related: z.array(z.string().startsWith("/")).default([]),
     tags: z
       .union([z.array(z.string()), z.string().transform((s) => [s])])
       .default([]),

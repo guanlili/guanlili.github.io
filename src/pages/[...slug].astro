@@ -2,6 +2,7 @@
 import { render } from "astro:content";
 import BaseLayout from "../layouts/BaseLayout.astro";
 import Giscus from "../components/Giscus.astro";
+import T from "../i18n/T.astro";
 import { SITE } from "../consts";
 import { excerpt, firstImage, getPosts, readingStats, type LoadedPost } from "../lib/posts";
 import { siteImage } from "../lib/media";
@@ -23,6 +24,7 @@ export async function getStaticPaths() {
       footprintsByPost.get(path)!.push({ city: entry.data.city, province: entry.data.province, path: footprintPath(entry) });
     }
   }
+  const postsByPath = new Map(listedPosts.map((post) => [post.route.path, post]));
   const postsByTag = new Map<string, LoadedPost[]>();
   for (const post of listedPosts) {
     for (const tag of post.entry.data.tags || []) {
@@ -31,9 +33,26 @@ export async function getStaticPaths() {
     }
   }
 
-  return posts.map((p) => {
-    const i = listedPosts.indexOf(p);
-    // Related articles: score only posts sharing at least one tag.
+  function relatedCard(post: LoadedPost, path = post.route.path) {
+    const { title, tags, date } = post.entry.data;
+    return { title, path, tags, date };
+  }
+
+  function relatedFor(p: LoadedPost) {
+    // Explicit links stay in editorial order. Only listed posts are eligible,
+    // and multiple fragments of a post still count as one recommendation.
+    if (p.entry.data.related.length) {
+      const seen = new Set([p.route.path]);
+      return p.entry.data.related.flatMap((href) => {
+        const [path] = href.split("#");
+        const post = postsByPath.get(path);
+        if (!post || seen.has(path)) return [];
+        seen.add(path);
+        return [relatedCard(post, href)];
+      });
+    }
+
+    // Without an explicit list, rank posts by shared tags, then recency.
     const candidates = new Map<LoadedPost, number>();
     for (const tag of p.entry.data.tags || []) {
       for (const q of postsByTag.get(tag) || []) {
@@ -42,17 +61,15 @@ export async function getStaticPaths() {
       }
     }
 
-    const related = [...candidates.entries()]
-      .map(([post, overlap]) => ({ post, overlap }))
-      .sort((a, b) => b.overlap - a.overlap || b.post.entry.data.date.getTime() - a.post.entry.data.date.getTime())
+    return [...candidates.entries()]
+      .sort(([a, aScore], [b, bScore]) => bScore - aScore || b.entry.data.date.getTime() - a.entry.data.date.getTime())
       .slice(0, 3)
-      .map((r) => ({
-        title: r.post.entry.data.title,
-        path: r.post.route.path,
-        tags: r.post.entry.data.tags || [],
-        date: r.post.entry.data.date,
-      }));
+      .map(([post]) => relatedCard(post));
+  }
 
+  return posts.map((p) => {
+    const i = listedPosts.indexOf(p);
+    const related = relatedFor(p);
     return {
       params: { slug: p.route.param },
       // older = next index, newer = previous index; n = sequence (newest = 01)
@@ -62,6 +79,7 @@ export async function getStaticPaths() {
 }
 
 const { post, older, newer, n, related, footprints } = Astro.props;
+const moreRelated = related.slice(3);
 const { Content, headings } = await render(post);
 const { data } = post;
 
@@ -217,10 +235,10 @@ const articleScriptVersion = ARTICLE_SCRIPT_VERSION;
     )}
 
     {related.length > 0 && (
-      <section class="related-posts">
-        <div class="related-label"><span class="t-zh" data-pagefind-ignore>继续阅读</span><span class="t-en" data-pagefind-ignore>Related</span></div>
+      <section class="related-posts" id="continue-reading" aria-labelledby="continue-reading-title">
+        <div class="related-label" id="continue-reading-title"><T zh="继续阅读" en="Related" /></div>
         <div class="related-list">
-          {related.map((r: { title: string; path: string; tags: string[]; date: Date }) => {
+          {related.slice(0, 3).map((r) => {
             const rd = r.date;
             const rymd = `${rd.getFullYear()}.${String(rd.getMonth() + 1).padStart(2, "0")}.${String(rd.getDate()).padStart(2, "0")}`;
             return (
@@ -234,6 +252,17 @@ const articleScriptVersion = ARTICLE_SCRIPT_VERSION;
             );
           })}
         </div>
+        {moreRelated.length > 0 && (
+          <details class="related-more" data-pagefind-ignore>
+            <summary>
+              <T class="when-closed" zh={`再看 ${moreRelated.length} 篇`} en={`Show ${moreRelated.length} more`} />
+              <T class="when-open" zh="收起" en="Show less" />
+            </summary>
+            <ul>
+              {moreRelated.map((r) => <li><a href={r.path}>{r.title}</a></li>)}
+            </ul>
+          </details>
+        )}
       </section>
     )}
 
