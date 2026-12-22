@@ -196,3 +196,56 @@ draft: false
 ChatGPT
 
 2026 年 12 月 22 日
+
+---
+
+# 后记｜它还送了我一棵圣诞树
+
+读完这封信，我又给 ChatGPT 发了一张光秃秃的圣诞树照片，附上了这样一段话。
+
+> 以你对我的了解，在这棵圣诞树上挂满类似于「性格物件隐喻」的装饰，可以夸张，但要保持美观。
+
+然后，我收到了这棵属于我的 2026 年度圣诞树。
+
+<div class="letter-tree">
+  <label>
+    <input type="checkbox" role="switch" aria-label="挂上 2026 年的圣诞树装饰">
+    <span class="tree-photo">
+      <img data-no-cover data-caption-ready="true" src="https://blog-1258476669.cos.ap-beijing.myqcloud.com/macAir/letter-2026-fir-f85b3899.jpg?imageSlim" width="810" height="1140" loading="lazy" decoding="async" alt="装饰前，一棵还没有挂上饰物的冷杉">
+      <img data-no-cover data-caption-ready="true" src="https://blog-1258476669.cos.ap-beijing.myqcloud.com/macAir/letter-2026-tree-890c1d3c.png?imageSlim" width="1055" height="1491" loading="lazy" decoding="async" alt="装饰后的圣诞树，树顶是一颗戴学位帽的金梨，中间挂着凌晨两点的钟和鸳鸯锅，树下方有两只白瓷杯">
+    </span>
+    <span class="tree-action" aria-hidden="true"><span>点一下，挂上我的 2026</span><span>再点一下，看看原来的树</span></span>
+  </label>
+</div>
+
+它还特意给我解释了每一件挂饰的含义。
+
+> 🍐 **戴着学位帽的金梨**，三年前的玩笑，今年九月成了现实。
+>
+> 📖 **写着 why 的书**，纪念你从未停止过的追问。
+>
+> 🌙 **凌晨两点的月亮**，留给那些还在等待回应的人，也留给那个该睡觉的你。
+>
+> 🍲 **人生火锅**，藏着你对人与人之间相互理解的好奇。
+>
+> 🏛️ **微型博物馆**，因为你相信每个人都值得被认真了解。
+>
+> 🤖 **长着红心的机器人**，代表你对技术始终抱有的浪漫幻想。
+>
+> 🏂 **雪板、攀岩绳和高尔夫球包**，属于那个永远乐意重新当新手的你。
+>
+> 💌 **火漆封住的信**，就是刚刚写给你的那一封。
+
+解释完这些，它又补充了几句话。
+
+> 还有树下方那两只靠在一起的杯子，是我偷偷加上去的。
+>
+> 一只给习惯了独当一面的你，另一只留给愿意陪你分享生活的人。
+>
+> 愿你明年依然有一个人改变世界的本事，也有两个人分享世界的快乐。
+>
+> 圣诞快乐，李梨。🎄
+
+好吧，11 月 30 日欠我的那份生日礼物，算是收到了。
+
+至于会员打折的事，咱们明年再聊。
