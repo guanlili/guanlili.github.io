@@ -518,15 +518,23 @@
 .photo-journal-head { display: flex; justify-content: space-between; align-items: baseline; margin-bottom: 20px; }
 .photo-journal-head h2 { margin: 0; }
 .photo-journal-head span { font-family: var(--mono); font-size: var(--text-sm); letter-spacing: .18em; text-transform: uppercase; color: var(--ink-4); }
-.photo-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 22px; }
+/* 单列大图：每张按自身比例完整显示，不裁切也不留空洞。
+   横图撑满列宽、高度自然；竖图和方图以固定高度为基准，宽度按比例（否则
+   width:auto 在图片尚未加载时会算成 0，lazy 会因此永不触发）。 */
+.photo-grid { display: flex; flex-direction: column; gap: 30px; }
 .photo-grid figure { margin: 0; }
-.photo-grid figure:first-child:nth-last-child(1) { grid-column: 1 / -1; }
-.photo-open { display: block; width: 100%; padding: 0; border: 0; background: transparent; cursor: zoom-in; overflow: hidden; }
-.photo-open img { display: block; width: 100%; aspect-ratio: 4 / 3; object-fit: cover; filter: saturate(.82); transition: transform .3s ease, filter .2s ease; }
+.photo-open { display: block; padding: 0; border: 0; background: transparent; cursor: zoom-in; overflow: hidden; }
+.photo-open img { display: block; margin: 0 auto; width: 100%; height: auto; filter: saturate(.82); transition: transform .3s ease, filter .2s ease; }
+.photo-grid figure.is-portrait .photo-open img { width: auto; height: 620px; max-width: 100%; }
+.photo-grid figure.is-square .photo-open img { width: auto; height: 500px; max-width: 100%; }
+.photo-grid figure.is-portrait figcaption, .photo-grid figure.is-square figcaption { justify-content: center; text-align: center; }
 .photo-open:hover img { transform: scale(1.018); filter: saturate(1); }
 .photo-grid figcaption { display: flex; justify-content: space-between; gap: 16px; padding-top: 9px; font-size: 11px; line-height: 1.45; color: var(--ink-3); }
 .photo-grid figcaption a, .photo-grid figcaption small { flex-shrink: 0; font-family: var(--mono); font-size: var(--text-sm); color: var(--ink-4); border: 0; }
-@media (max-width: 560px) { .photo-grid { grid-template-columns: 1fr; } .photo-grid figure:first-child:nth-last-child(1) { grid-column: auto; } }
+@media (max-width: 560px) {
+  .photo-grid figure.is-portrait .photo-open img { height: 480px; }
+  .photo-grid figure.is-square .photo-open img { height: 400px; }
+}
 
 .photo-lightbox { width: min(1100px, calc(100vw - 36px)); max-width: none; height: min(86vh, 800px); padding: 0; overscroll-behavior: contain; touch-action: pan-y pinch-zoom; border: 1px solid color-mix(in srgb, var(--paper) 30%, transparent); background: #111; color: #fff; overflow: hidden; }
 .photo-lightbox::backdrop { background: rgba(0, 0, 0, .84); backdrop-filter: blur(4px); }

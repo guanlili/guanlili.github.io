@@ -66,7 +66,7 @@ const previousStop = activeJourney ? tripPrevious : newer;
 const nextStop = activeJourney ? tripNext : older;
 const cover = data.cover ? responsiveImage(data.cover, [800, 1200, 1600]) : undefined;
 const photos = data.photos.map((photo) => ({ ...photo, image: responsiveImage(photo.src, [480, 800, 1200]) }));
-const photoSizes = photos.length === 1 ? "(max-width: 760px) 100vw, 720px" : "(max-width: 560px) 100vw, (max-width: 760px) 50vw, 350px";
+const photoSizes = "(max-width: 760px) 100vw, 720px";
 const placeLocation = [data.province, data.prefecture, data.city].filter((value, index, values) => value && values.indexOf(value) === index).join(" · ");
 const placeLocationEn = [data.provinceEn, data.prefecture, data.cityEn].filter((value, index, values) => value && values.indexOf(value) === index).join(" · ");
 ---
@@ -177,8 +177,11 @@ const placeLocationEn = [data.provinceEn, data.prefecture, data.cityEn].filter((
               <span>{photos.length} Frames</span>
             </div>
             <div class="photo-grid">
-              {photos.map((photo, index) => (
-                <figure>
+              {photos.map((photo, index) => {
+                const ratio = photo.image.width && photo.image.height ? photo.image.width / photo.image.height : 4 / 3;
+                const shape = ratio >= 1.15 ? "is-landscape" : ratio <= 0.87 ? "is-portrait" : "is-square";
+                return (
+                <figure class={shape}>
                   <button type="button" class="photo-open" data-photo-index={index} aria-label={`放大照片：${photo.alt}`} data-tt="aria-label" data-tt-aria-label={`放大照片：${photo.alt}|Enlarge photo: ${photo.alt}`}>
                     <img
                       src={photo.image.src}
@@ -200,7 +203,8 @@ const placeLocationEn = [data.provinceEn, data.prefecture, data.cityEn].filter((
                     )}
                   </figcaption>
                 </figure>
-              ))}
+                );
+              })}
             </div>
           </section>
         )}
