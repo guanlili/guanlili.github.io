@@ -82,7 +82,7 @@ src/
     editorial-pages.less # 全站共享 chrome + 首页/列表样式
     pages/            # 按路由懒加载的页面样式（tools/about/portfolio/archive/tags）
     less/             # 变量、基础样式、文章页、搜索等
-  consts.ts           # 站点信息、导航、友链、平台配置
+  consts.ts           # 站点信息、导航、平台配置
 
 scripts/
   check-dist.mjs      # CI / 本地构建产物健康检查
