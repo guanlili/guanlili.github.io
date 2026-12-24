@@ -43,10 +43,14 @@ export default function satteriImageAttrs() {
       const dim = getCached(src);
       if (!dim) return;
 
+      const ratio = dim.w / dim.h;
+      const shape = ratio >= 1.15 ? "img-wide" : ratio <= 0.87 ? "img-tall" : "img-square";
+
       const attrs = [
         `src="${escapeAttr(src)}"`,
         `alt="${escapeAttr(node.alt)}"`,
         ...(node.title ? [`title="${escapeAttr(node.title)}"`] : []),
+        `class="${shape}"`,
         `width="${dim.w}"`,
         `height="${dim.h}"`,
         'loading="lazy"',
