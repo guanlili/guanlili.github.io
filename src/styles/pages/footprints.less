@@ -521,6 +521,13 @@
 /* 单列大图：每张按自身比例完整显示，不裁切也不留空洞。
    横图撑满列宽、高度自然；竖图和方图以固定高度为基准，宽度按比例（否则
    width:auto 在图片尚未加载时会算成 0，lazy 会因此永不触发）。 */
+/* 正文里的照片：撑满正文列宽，过高的竖片限高并居中，
+   否则一张 2:3 竖图会占掉一屏半。方向来自 satteri 插件按尺寸缓存打的 class，
+   分方向给固定基准，避免 max-height 只压高度、把图拉变形。 */
+.footprint-prose img { display: block; margin: 34px auto; }
+.footprint-prose img.img-tall { width: auto; height: 760px; max-width: 100%; }
+.footprint-prose img.img-square { width: auto; height: 620px; max-width: 100%; }
+
 .photo-grid { display: flex; flex-direction: column; gap: 30px; }
 .photo-grid figure { margin: 0; }
 .photo-open { display: block; padding: 0; border: 0; background: transparent; cursor: zoom-in; overflow: hidden; }
@@ -534,6 +541,8 @@
 @media (max-width: 560px) {
   .photo-grid figure.is-portrait .photo-open img { height: 480px; }
   .photo-grid figure.is-square .photo-open img { height: 400px; }
+  .footprint-prose img.img-tall { height: 480px; }
+  .footprint-prose img.img-square { height: 380px; }
 }
 
 .photo-lightbox { width: min(1100px, calc(100vw - 36px)); max-width: none; height: min(86vh, 800px); padding: 0; overscroll-behavior: contain; touch-action: pan-y pinch-zoom; border: 1px solid color-mix(in srgb, var(--paper) 30%, transparent); background: #111; color: #fff; overflow: hidden; }
