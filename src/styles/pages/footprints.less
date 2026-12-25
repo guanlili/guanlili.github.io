@@ -525,8 +525,8 @@
    否则一张 2:3 竖图会占掉一屏半。方向来自 satteri 插件按尺寸缓存打的 class，
    分方向给固定基准，避免 max-height 只压高度、把图拉变形。 */
 .footprint-prose img { display: block; margin: 34px auto; }
-.footprint-prose img.img-tall { width: auto; height: 760px; max-width: 100%; }
-.footprint-prose img.img-square { width: auto; height: 620px; max-width: 100%; }
+.footprint-prose img.img-tall { width: auto; height: 620px; max-width: 100%; }
+.footprint-prose img.img-square { width: auto; height: 560px; max-width: 100%; }
 
 .photo-grid { display: flex; flex-direction: column; gap: 30px; }
 .photo-grid figure { margin: 0; }
@@ -541,17 +541,21 @@
 @media (max-width: 560px) {
   .photo-grid figure.is-portrait .photo-open img { height: 480px; }
   .photo-grid figure.is-square .photo-open img { height: 400px; }
-  .footprint-prose img.img-tall { height: 480px; }
-  .footprint-prose img.img-square { height: 380px; }
+  .footprint-prose img.img-tall { height: 420px; }
+  .footprint-prose img.img-square { height: 360px; }
 }
 
-.photo-lightbox { width: min(1100px, calc(100vw - 36px)); max-width: none; height: min(86vh, 800px); padding: 0; overscroll-behavior: contain; touch-action: pan-y pinch-zoom; border: 1px solid color-mix(in srgb, var(--paper) 30%, transparent); background: #111; color: #fff; overflow: hidden; }
+.photo-lightbox { width: min(1100px, calc(100vw - 16px)); max-width: none; height: min(92vh, 820px); padding: 0; overscroll-behavior: contain; touch-action: pan-y pinch-zoom; border: 1px solid color-mix(in srgb, var(--paper) 30%, transparent); background: #111; color: #fff; overflow: hidden; }
 .photo-lightbox::backdrop { background: rgba(0, 0, 0, .84); backdrop-filter: blur(4px); }
-.photo-lightbox[open] { display: grid; grid-template-columns: 54px 1fr 54px; align-items: center; }
+.photo-lightbox[open] { display: grid; grid-template-columns: minmax(0, 1fr); grid-template-rows: minmax(0, 1fr); }
 .photo-lightbox figure { min-width: 0; height: 100%; margin: 0; display: grid; grid-template-rows: 1fr auto; align-items: center; }
-.photo-lightbox img { width: 100%; height: 100%; min-height: 0; object-fit: contain; }
+.photo-lightbox img { display: block; width: 100%; height: 100%; min-height: 0; object-fit: contain; }
 .photo-lightbox figcaption { padding: 12px; text-align: center; font-size: 12px; color: #d8d2c6; }
+.photo-lightbox figcaption:empty { display: none; }
 .photo-lightbox button { appearance: none; border: 0; background: transparent; color: #fff; cursor: pointer; font-size: 22px; }
+.lightbox-prev, .lightbox-next { position: absolute; z-index: 2; top: 50%; transform: translateY(-50%); width: 44px; height: 44px; }
+.lightbox-prev { left: 6px; }
+.lightbox-next { right: 6px; }
 .lightbox-close { position: absolute; z-index: 2; top: 8px; right: 10px; width: 44px; height: 44px; }
 
 .footprint-next-prev { display: grid; grid-template-columns: 1fr auto 1fr; gap: 24px; align-items: center; padding: 28px 0 68px; border-top: 1px solid var(--rule); }
