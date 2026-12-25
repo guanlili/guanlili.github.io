@@ -294,13 +294,38 @@ const placeLocationEn = [data.provinceEn, data.prefecture, data.cityEn].filter((
       dialog.dataset.ready = 'true';
       const image = dialog.querySelector<HTMLImageElement>('img')!;
       const caption = dialog.querySelector<HTMLElement>('figcaption')!;
+      const figure = dialog.querySelector<HTMLElement>('figure')!;
+      const leaveZoom = () => {
+        if (!figure.classList.contains('is-zoomed')) return;
+        figure.classList.remove('is-zoomed');
+        figure.scrollTo(0, 0);
+      };
       let current = 0;
       const show = (index: number) => {
         current = (index + items.length) % items.length;
+        leaveZoom();
         image.src = items[current].src;
         image.alt = items[current].alt;
         caption.textContent = items[current].caption || items[current].alt;
       };
+      // 在图上点一下放大到 2 倍，从点击的位置撑开，再点一下还原。
+      figure.addEventListener('click', (event) => {
+        if (event.target !== image) return;
+        if (figure.classList.contains('is-zoomed')) {
+          leaveZoom();
+          return;
+        }
+        const box = image.getBoundingClientRect();
+        const ratioX = box.width ? (event.clientX - box.left) / box.width : 0.5;
+        const ratioY = box.height ? (event.clientY - box.top) / box.height : 0.5;
+        figure.classList.add('is-zoomed');
+        requestAnimationFrame(() => {
+          const zoomed = image.getBoundingClientRect();
+          figure.scrollLeft = zoomed.width * ratioX - figure.clientWidth / 2;
+          figure.scrollTop = zoomed.height * ratioY - figure.clientHeight / 2;
+        });
+      });
+      dialog.addEventListener('close', leaveZoom);
       proseImages.forEach((img, index) => {
         img.style.cursor = 'zoom-in';
         img.addEventListener('click', () => {
@@ -327,7 +352,7 @@ const placeLocationEn = [data.provinceEn, data.prefecture, data.cityEn].filter((
         swipeStart = event.touches.length === 1 ? { x: event.touches[0].clientX, y: event.touches[0].clientY } : null;
       }, { passive: true });
       dialog.addEventListener('touchend', (event) => {
-        if (!swipeStart) return;
+        if (!swipeStart || figure.classList.contains('is-zoomed')) return;
         const dx = event.changedTouches[0].clientX - swipeStart.x;
         const dy = event.changedTouches[0].clientY - swipeStart.y;
         swipeStart = null;
