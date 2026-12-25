@@ -66,6 +66,8 @@ const previousStop = activeJourney ? tripPrevious : newer;
 const nextStop = activeJourney ? tripNext : older;
 const cover = data.cover ? responsiveImage(data.cover, [800, 1200, 1600]) : undefined;
 const photos = data.photos.map((photo) => ({ ...photo, image: responsiveImage(photo.src, [480, 800, 1200]) }));
+// 正文里嵌了照片时也要有灯箱，否则 md 里插的图点不开。
+const hasProseImages = /!\[[^\]]*\]\(|<img\s/i.test(String(entry.body ?? ""));
 const photoSizes = "(max-width: 760px) 100vw, 720px";
 const placeLocation = [data.province, data.prefecture, data.city].filter((value, index, values) => value && values.indexOf(value) === index).join(" · ");
 const placeLocationEn = [data.provinceEn, data.prefecture, data.cityEn].filter((value, index, values) => value && values.indexOf(value) === index).join(" · ");
@@ -260,7 +262,7 @@ const placeLocationEn = [data.provinceEn, data.prefecture, data.cityEn].filter((
     </div>
   </div>
 
-  {data.photos.length > 0 && (
+  {(data.photos.length > 0 || hasProseImages) && (
     <>
       <script is:inline type="application/json" data-photo-data set:html={JSON.stringify(photos.map((photo) => ({ src: photo.image.full, alt: photo.alt, caption: photo.caption })))}></script>
       <dialog class="photo-lightbox" data-photo-lightbox>
@@ -278,20 +280,37 @@ const placeLocationEn = [data.provinceEn, data.prefecture, data.cityEn].filter((
       const photoData = document.querySelector<HTMLScriptElement>('[data-photo-data]');
       if (!dialog || dialog.dataset.ready === 'true') return;
       const photos = JSON.parse(photoData?.textContent || '[]') as Array<{ src: string; alt: string; caption?: string }>;
-      if (!photos.length) return;
+      // 正文里嵌的图和页尾照片区块排进同一个序列，左右键可以顺着文章往下翻。
+      const proseImages = Array.from(document.querySelectorAll<HTMLImageElement>('.footprint-prose img'));
+      const items: Array<{ src: string; alt: string; caption?: string }> = [
+        ...proseImages.map((img) => ({
+          src: img.getAttribute('src') || img.currentSrc || img.src,
+          alt: img.alt || '',
+          caption: img.alt,
+        })),
+        ...photos,
+      ];
+      if (!items.length) return;
       dialog.dataset.ready = 'true';
       const image = dialog.querySelector<HTMLImageElement>('img')!;
       const caption = dialog.querySelector<HTMLElement>('figcaption')!;
       let current = 0;
       const show = (index: number) => {
-        current = (index + photos.length) % photos.length;
-        image.src = photos[current].src;
-        image.alt = photos[current].alt;
-        caption.textContent = photos[current].caption || photos[current].alt;
+        current = (index + items.length) % items.length;
+        image.src = items[current].src;
+        image.alt = items[current].alt;
+        caption.textContent = items[current].caption || items[current].alt;
       };
+      proseImages.forEach((img, index) => {
+        img.style.cursor = 'zoom-in';
+        img.addEventListener('click', () => {
+          show(index);
+          dialog.showModal();
+        });
+      });
       document.querySelectorAll<HTMLButtonElement>('[data-photo-index]').forEach((button) => {
         button.addEventListener('click', () => {
-          show(Number(button.dataset.photoIndex || 0));
+          show(proseImages.length + Number(button.dataset.photoIndex || 0));
           dialog.showModal();
         });
       });
