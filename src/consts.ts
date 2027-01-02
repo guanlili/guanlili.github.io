@@ -5,7 +5,7 @@ export const SITE = {
   seoTitle: "李梨的博客 | lili Blog ｜技术学习",
   url: "https://lilipear.com",
   description:
-    "关于程序与设计、测试与开发 | 李梨，Web & Mobile Lover，Software Engineer，UX Designer | 这里是 @outman李梨 的个人博客，与你一起发现更大的世界。",
+    "李梨（outman）的个人网站与博客——记录 AI 工程、Agent 实践、软件架构与独立产品开发。",
   keywords:
     "李梨, 李梨的博客, 李梨Blog, 博客, 个人网站, 互联网, Web, JavaScript, 前端, 设计",
   author: "李梨",
@@ -52,21 +52,14 @@ export const SIDEBAR_LINKS: { badge: string; title: string; titleEn?: string; hr
 export const NAV: { label: { zh: string; en: string }; href: string; key: string }[] = [
   { label: { zh: "首页", en: "Home" }, href: "/", key: "home" },
   { label: { zh: "作品", en: "Portfolio" }, href: "/portfolio/", key: "portfolio" },
-  { label: { zh: "足迹", en: "Map" }, href: "/footprints/", key: "footprints" },
-  { label: { zh: "工具", en: "Tools" }, href: "/tools/", key: "tools" },
-  { label: { zh: "技能", en: "Skills" }, href: "/skills/", key: "skills" },
   { label: { zh: "归档", en: "Archive" }, href: "/archive/", key: "archive" },
   { label: { zh: "标签", en: "Tags" }, href: "/tags/", key: "tags" },
+  { label: { zh: "工具", en: "Tools" }, href: "/tools/", key: "tools" },
+  { label: { zh: "技能", en: "Skills" }, href: "/skills/", key: "skills" },
+  { label: { zh: "足迹", en: "Map" }, href: "/footprints/", key: "footprints" },
   { label: { zh: "关于", en: "About" }, href: "/about/", key: "about" },
 ];
 
-export const FRIENDS: { title: string; href: string }[] = [
-  { title: "cnblog", href: "https://www.cnblogs.com/guanlili/" },
-  { title: "lili Blog", href: "https://guanlili1921.gitee.io/" },
-  { title: "CSDN", href: "https://blog.csdn.net/outman_1921" },
-  { title: "jianshu", href: "https://www.jianshu.com/u/22690f0de297" },
-  { title: "OSchina", href: "https://my.oschina.net/u/3551659" },
-];
 
 // "同步分发 · Also Posted To" — secondary platforms (real links only).
 export const SECONDARY_PLATFORMS: {
